@@ -22,11 +22,12 @@
                 <span>B</span><span>R</span><span>I</span><span>C</span><span>K</span><span>L</span><span>E</span><span>T</span>
             </h1>
             <h3>By Barnaby Ranger</h3>
-            <h2>Added particle effects</h2>
+            <h2>New Kaplay v4000 engine!</h2>
         	<div class="buttonContainer">
                 <button id="startButton" onclick="upgradeValue=0; websiteGoTo('weaponSelect')">START</button><br>
                 <button id="questionButton" onclick="answerStreak = 0; startQuestion(); document.getElementById('questionBackButton').style.display = 'inline-block'">QUIZ</button><br>
-                <button id="statsButton" onclick="websiteGoTo('stats'); updateStats()">STATS</button><br>
+                <!--<button id="statsButton" onclick="websiteGoTo('stats'); updateStats()">STATS</button><br>-->
+                <button id="statsButton" onclick="websiteGoTo('theHall')">THE HALL</button><br>
                 <button id="settingsButton" onclick="websiteGoTo('settings')">SETTINGS</button><br>
                 <button id="extrasButton" onclick="websiteGoTo('levelsMenu')">EXTRAS</button><br>
             </div>
@@ -148,6 +149,91 @@ Question2,CorrectAnswer,Answer,Answer,Answer" rows="18" cols="45"></textarea><br
             <button onclick="if(document.getElementById('customQuestions').value != ''){questions = changeQuestions()}">Use Custom Questions</button>
             <br>
             <br>
+            <button onclick="websiteGoTo('menu')" id="backButton">BACK</button>
+        </div>
+
+        <div id="theHall" style="display: none">
+            <h1>THE HALL</h1>
+            <h2>Defeat bosses to discover who they were...</h2><br>
+            
+            <span id="gladyLore" style="display: none">
+                <h2>Glady the Stabby</h2>
+                <img src="sprites/glady.png" alt="glady.png">
+                <p>
+                    Years of combat and fighting. <br>
+                    This one will not need training, <br>
+                    only a slight push before winning.
+                </p>
+            </span><br>
+
+            <span id="marrocLore" style="display: none">
+                <h2>Marroc the Magician</h2>
+                <img src="sprites/marroc.png" alt="marroc.png">
+                <p>
+                    Woof woof. Marroc did not complain... <br>
+                    He could go anywhere at anywhen, <br>
+                    but what would he have to give?
+                </p>
+            </span><br>
+
+            <span id="skullerLore" style="display: none">
+                <h2>Skuller the Summoner</h2>
+                <img src="sprites/skuller.png" alt="skuller.png">
+                <p>
+                    Spooky bones is here forever! <br>
+                    Skuller was delighted, why did <br>
+                    people complain? She could never, <br>
+                    understand what they meant.
+                </p>
+            </span>
+
+            <span id="flowyLore" style="display: none">
+                <h2>Flowy the Floral</h2>
+                <img src="sprites/flowy.png" alt="flowy.png">
+                <p>
+                    A beautiful flower alone in KAWORLD. <br>
+                    Although with friends for now, he was <br>
+                    ignorant of the coming lonely cosmos.
+                </p>
+            </span><br>
+
+            <span id="pumpkaLore" style="display: none">
+                <h2>Pumpka the Haunting</h2>
+                <img src="sprites/pumpka.png" alt="pumpka.png">
+                <p>
+                    Pumpka was closest to rejecting, <br>
+                    but who could deny that kind of power? <br>
+                    He could not.
+                </p>
+            </span><br>
+
+            <span id="beantleLore" style="display: none">
+                <h2>Beantle the Poisonous</h2>
+                <img src="sprites/beantle.png" alt="beantle.png">
+                <p>
+                    Epilachna varivestis: (Bean Beetle) <br>
+                    A species capable of laying eggs. <br>
+                    Now given "power" from new realms...
+                </p>
+            </span><br>
+
+            <span id="playerLore" style="display: none">
+                <h2>You</h2>
+                <p>
+                    Go on; take what is ours, <br>
+                    and I will leave you with yours...
+                </p>
+            </span><br>
+
+            <span id="" style="display: none">
+                <h2></h2>
+                <img src="sprites/.png" alt=".png">
+                <p>
+
+                </p>
+            </span><br>
+
+            <br><br>
             <button onclick="websiteGoTo('menu')" id="backButton">BACK</button>
         </div>
 

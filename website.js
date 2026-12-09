@@ -304,6 +304,11 @@ function resetInputs(){
     canvas.dispatchEvent(new KeyboardEvent('keyup', { key: `${controlBindings.right}` }))
 }
 
+function revealLore(bossID){
+    //Tiny func
+    document.getElementById(bossID).style.display = "inline-block"
+}
+
 const diffNames = [
     "Lemon Squeezer",
     "Tourist",

@@ -1,7 +1,9 @@
 //Import kaboom.js
 //Electron or Cordova
 //
-import kaboom from "https://unpkg.com/kaboom@3000.0.1/dist/kaboom.mjs"
+//import kaboom from "https://unpkg.com/kaplay@4000.0.0-alpha.27.1/dist/kaplay.mjs"
+//CDN blocked so npm install
+import kaboom from "./kaplay.mjs"
  
 //Get the canvas element
 const canvas = document.getElementById('gameCanvas')
@@ -50,7 +52,17 @@ loadSprite("piskel", "piskel.png", {
 
 //Load sprite textures
 loadSprite("ghosty", "ghosty.png")
-loadSprite("boss", "gigagantrum.png")
+loadSprite("gigagantrum", "gigagantrum.png")
+loadSprite("pumpka", "pumpka.png")
+loadSprite("skuller", "skuller.png")
+loadSprite("glady", "glady.png")
+loadSprite("flowy", "flowy.png")
+loadSprite("beantle", "beantle.png")
+loadSprite("marroc", "marroc.png")
+loadSprite("zombean", "zombean.png")
+loadSprite("ghostiny", "ghostiny.png")
+loadSprite("egg", "egg.png")
+loadSprite("eggCracked", "eggCracked.png")
 loadSprite("coin", "coin.png")
 loadSprite("blaster", "gun.png")
 loadSprite("dino", "dino.png")
@@ -68,7 +80,7 @@ loadSprite("blastBullet", "blastBullet.png")
 loadSprite("cyclerBullet", "cyclerBullet.png")
 loadSprite("enemyBullet", "enemyBullet.png")
 loadSprite("crosshair", "crosshair.png")
-//loadSprite("treasure", "treasure.png")
+loadSprite("treasure", "treasure.png")
 loadBean()
 
 scene("startButton", () => {
@@ -267,10 +279,11 @@ if(pixelate){
                 const direction = Vec2.fromAngle(angle)
                 const beam = add([
                     pos(player.pos.add(direction.scale(blasterSprite.width))),  //Leave weapon barrel
-                    sprite(beamSprite),
+                    sprite(`${beamSprite}`),
                     scale(0.6),
                     rotate(angle),
-                    area(),
+                    //New kaplay engine collision requires isSensor
+                    area({ isSensor: true }),
                     anchor("center"),
                     "beam",   //For collision detection
                     "object",
@@ -289,30 +302,37 @@ if(pixelate){
                 beam.onCollide("enemy", (enemy) => {
                     if(this.critChance > 1){    //Special crit
                         if(this.lifeSteal > 0){healPlayer(this.lifeSteal*2)}
-                        else{enemy.hurt(damage*2*this.critChance)}
-                        spawnParticles(enemy.pos, blasterSprite.angle, superCriticalHitEffect)
+                        else{enemy.hp -= (damage*2*this.critChance)}
+                        spawnParticles(enemy.pos, 0, superCriticalHitEffect)
                         spawnText(enemy.pos, (damage*2*this.critChance).toFixed(0), rgb(0, 255, 242))
                         if(beam.penetration > 0){beam.penetration--}
                         else{beam.destroy()}
                     }
                     else if(Math.random() <= this.critChance){       //Crit
                         if(this.lifeSteal > 0){healPlayer(this.lifeSteal*2)}
-                        enemy.hurt(damage*2)
-                        spawnParticles(enemy.pos, blasterSprite.angle, criticalHitEffect)
+                        enemy.hp -= (damage*2)
+                        spawnParticles(enemy.pos, 0, criticalHitEffect)
                         spawnText(enemy.pos, (damage*2).toFixed(0), rgb(255, 255, 0))
                         if(beam.penetration > 0){beam.penetration--}
                         else{beam.destroy()}
                     }
                     else{   //Normal hit
                         if(this.lifeSteal > 0){healPlayer(this.lifeSteal)}
+                        spawnParticles(enemy.pos, 0, hitEffect)
                         spawnText(enemy.pos, damage.toFixed(0))
-                        enemy.hurt(damage)
+                        enemy.hp -= (damage)
                         if(beam.penetration > 0){beam.penetration--}
                         else{beam.destroy()}
                     }
                     enemy.use(color(rgb(255, 0, 0)))
+                    if(enemy.has("boss")){
+                        bossHealthBar.color = rgb(255, 255, 255)
+                        spawnParticles(enemy.pos, beam.angle, bossHitEffect)
+                    }
                     wait(0.1, () => {
-                        enemy.use(color(enemy.colorRGB))
+                        //Bosses dont have colorRGB attribute
+                        enemy.use(color(enemy.colorRGB || rgb(255, 255, 255)))
+                        bossHealthBar.color = rgb(255, 0, 0)
                     })
                 })
             }
@@ -334,7 +354,7 @@ if(pixelate){
         colors: [rgb(150, 234, 255), rgb(40, 133, 255), rgb(20, 59, 255)],
     }
     let criticalHitEffect = {
-        count: 18,
+        count: 8,
         minSpeed: 150,
         maxSpeed: 800,
         life: 0.4,
@@ -342,8 +362,72 @@ if(pixelate){
         spread : 360,
         colors: [rgb(255, 240, 150), rgb(255, 255, 61), rgb(255, 231, 20)],
     }
+    let hitEffect = {
+        count: 4,
+        minSpeed: 150,
+        maxSpeed: 600,
+        life: 0.4,
+        size: 10,
+        spread : 360,
+        colors: [rgb(255, 255, 255)],
+    }
+    let playerHitEffect = {
+        count: 12,
+        minSpeed: 350,
+        maxSpeed: 1000,
+        life: 0.1,
+        size: 10,
+        spread : 360,
+        colors: [rgb(255, 50, 50), rgb(151, 53, 53), rgb(255, 0, 0)],
+    }
+    let bossHitEffect = {
+        count: 20,
+        minSpeed: 350,
+        maxSpeed: 800,
+        life: 0.4,
+        size: 10,
+        spread : 30,
+        colors: [rgb(255, 50, 50), rgb(151, 53, 53), rgb(255, 0, 0)],
+    }
+    let skullerSummonEffect = {
+        count: 15,
+        minSpeed: 150,
+        maxSpeed: 500,
+        life: 0.4,
+        size: 10,
+        spread : 360,
+        colors: [rgb(8, 69, 0), rgb(0, 0, 0), rgb(34, 99, 33)],
+    }
+    let flowyHealEffect = {
+        count: 15,
+        minSpeed: 250,
+        maxSpeed: 800,
+        life: 0.6,
+        size: 10,
+        spread : 360,
+        colors: [rgb(0, 255, 0), rgb(0, 172, 0)],
+    }
+    let beantlePoisonEffect = {
+        count: 15,
+        minSpeed: 150,
+        maxSpeed: 850,
+        life: 0.5,
+        size: 10,
+        spread : 360,
+        colors: [rgb(26, 132, 0), rgb(0, 190, 0), rgb(0, 99, 0)],
+    }
+    let marrocTeleportEffect = {
+        count: 25,
+        minSpeed: 200,
+        maxSpeed: 850,
+        life: 0.4,
+        size: 10,
+        spread : 360,
+        colors: [rgb(255, 132, 0), rgb(255, 89, 0), rgb(99, 71, 0)],
+    }
+
     let muzzelEffect = {
-        count: 6,
+        count: 12,
         minSpeed: 150,
         maxSpeed: 800,
         life: 0.24,
@@ -352,14 +436,33 @@ if(pixelate){
         colors: [rgb(255, 240, 150), rgb(255, 160, 40), rgb(255, 80, 20)],
     }
     let beamTrailEffect = {
-        count: 2,
+        count: 5,
         minSpeed: 100,
         maxSpeed: 600,
         life: 0.16,
-        size: 4,
+        size: 6,
         spread : 16,
         colors: [rgb(255, 240, 150), rgb(255, 160, 40), rgb(255, 80, 20)],
     }
+    let enemyBeamEffect = {
+        count: 15,
+        minSpeed: 200,
+        maxSpeed: 800,
+        life: 0.25,
+        size: 10,
+        spread : 30,
+        colors: [rgb(255, 0, 0), rgb(157, 0, 0)],
+    }
+    let pullEffect = {
+        count: 15,
+        minSpeed: 500,
+        maxSpeed: 1500,
+        life: 0.4,
+        size: 10,
+        spread : 24,
+        colors: [rgb(255, 0, 0), rgb(157, 0, 0)],
+    }
+
     let dashEffect = {
         count: 15,
         minSpeed: 1500,
@@ -369,14 +472,23 @@ if(pixelate){
         spread : 24,
         colors: [rgb(189, 189, 189), rgb(122, 122, 122), rgb(9, 9, 9)],
     }
-    let playerHitEffect = {
-        count: 12,
-        minSpeed: 350,
-        maxSpeed: 1000,
-        life: 0.1,
+    let treasureEffect = {
+        count: 20,
+        minSpeed: 100,
+        maxSpeed: 500,
+        life: 0.6,
+        size: 8,
+        spread : 360,
+        colors: [rgb(255, 255, 255), rgb(255, 255, 255), rgb(255, 255, 61)],
+    }
+    let treasureFoundEffect = {
+        count: 40,
+        minSpeed: 300,
+        maxSpeed: 1500,
+        life: 1,
         size: 10,
         spread : 360,
-        colors: [rgb(255, 105, 105), rgb(151, 53, 53), rgb(255, 0, 0)],
+        colors: [rgb(0, 255, 208), rgb(255, 255, 61), rgb(255, 112, 217)],
     }
 
 
@@ -414,6 +526,7 @@ if(pixelate){
             ])
 
             particle.onUpdate(() => {
+                if(isPaused){destroy(particle); return}
                 particle.move(particle.velocity)
                 particle.velocity = particle.velocity.scale(Math.pow(0.05, dt()))
             })
@@ -432,6 +545,7 @@ if(pixelate){
             { visabilityStep: 1 },
         ])
         textObject.onUpdate(() => {
+            if(isPaused){destroy(textObject); return}
             textObject.pos.y -= 100 * dt()  //Float upward (backwards coordinates)
             textObject.visabilityStep -= dt()   //Use deltatime() for smooth changes
             textObject.opacity = textObject.visabilityStep
@@ -451,8 +565,8 @@ if(pixelate){
             if(damage <= 0){
                 return
             }
-            player.hurt(damage)
-            healthLabel.text = `Health: ${Math.floor(player.hp())}` //Update health label
+            player.hp -= (damage)
+            healthLabel.text = `Health: ${Math.floor(player.hp)}` //Update health label
             shake(damage)
             spawnParticles(player.pos, blasterSprite.angle, playerHitEffect)
             spawnText(player.pos, `-${damage}`, rgb(255, 0, 0))
@@ -465,16 +579,16 @@ if(pixelate){
 
     function healPlayer(healValue){
         if(doubleHeal){healValue *= 2}
-        if(player.hp() == player.maxHealth){return} //Return if full health
-        if(player.maxHealth - player.hp() < healValue){     //If heal > hp missing
-            spawnText(player.pos, `+${player.maxHealth - player.hp()}`, rgb(0, 255, 0))
-            player.heal(player.maxHealth - player.hp()) //Then heal missing hp, not more
+        if(player.hp == player.maxHealth){return} //Return if full health
+        if(player.maxHealth - player.hp < healValue){     //If heal > hp missing
+            spawnText(player.pos, `+${player.maxHealth - player.hp}`, rgb(0, 255, 0))
+            player.hp += (player.maxHealth - player.hp) //Then heal missing hp, not more
         }
         else{
             spawnText(player.pos, `+${healValue}`, rgb(0, 255, 0))
-            player.heal(healValue)
+            player.hp += (healValue)
         }
-        healthLabel.text = `Health: ${player.hp()}`
+        healthLabel.text = `Health: ${player.hp}`
         player.use(color(rgb(0, 255, 0)))
         wait(0.1, () => {
             player.use(color(rgb(255, 255, 255)))
@@ -487,8 +601,7 @@ if(pixelate){
             sprite("coin"),
             anchor("center"),
             pos(xy.x+Math.random()*20, xy.y+Math.random()*20),  //Random variation to avoid stacking
-            area({ collisionIgnore: ["enemy","ammo"]}),    //Enemies dont get stuck
-            body(),
+            area({ collisionIgnore: ["enemy","ammo"], isSensor: true }),    //Enemies dont get stuck
             "coin", //For collision detection
             "object",
         ])
@@ -500,17 +613,21 @@ if(pixelate){
         })
     }
 
-    function spawnTreasure(x, y, difficulty){ //Argument cannot be "pos"
+    function spawnTreasure(xy, difficulty){ //Argument cannot be "pos"
         const treasure = add([
             sprite("treasure"),
+            scale(1.5),
             anchor("center"),
-            pos(x+Math.random()*20, y+Math.random()*20),
-            area({ collisionIgnore: ["enemy","ammo"]}),    //Enemies dont get stuck
-            body(),
+            pos(xy.x,xy.y),
+            area({ collisionIgnore: ["enemy","ammo"], isSensor: true }),    //Enemies dont get stuck
             "treasure", //For collision detection
             "object",
             { coinsValue: 20*difficulty}    //Scales with diff
         ])
+        let treasureEffectGenerator = loop(1, () => {
+            if(!treasure.exists()){treasureEffectGenerator.cancel();return}
+            else{spawnParticles(treasure.pos, 0, treasureEffect)}
+        })
     }
 
    function spawnMushroom(x, y, difficulty){ //Argument cannot be "pos"
@@ -518,8 +635,7 @@ if(pixelate){
             sprite("mushroom"),
             anchor("center"),
             pos(x, y),
-            area({ collisionIgnore: ["enemy","ammo"]}),    //Enemies dont get stuck
-            body(),
+            area({ collisionIgnore: ["enemy","ammo"], isSensor: true }),    //Enemies dont get stuck
             "mushroom", //For collision detection with player
             "object",
             { healValue: 20*difficulty }
@@ -562,10 +678,12 @@ if(pixelate){
         coins += treasure.coinsValue    //Worth more coins
         coinsLabel.text = `Coins: ${coins}`
         document.getElementById("coinsCount").textContent = coins   //Update coins in HTML
+        spawnParticles(player.pos, blasterSprite.angle, treasureFoundEffect)
+        spawnText(player.pos, "Treasure Found!", rgb(255, 255, 0))
     })
 
     player.onCollide("mushroom", (mushroom) => {
-        if(player.hp() >= player.maxHealth){    //If player not missing health
+        if(player.hp >= player.maxHealth){    //If player not missing health
             spawnText(player.pos, "+0", rgb(0, 255, 0))
             player.use(color(rgb(0, 255, 0)))
             wait(0.2, () => {
@@ -634,10 +752,10 @@ if(pixelate){
         muzzelEffect.maxSpeed += 200
         beamTrailEffect.count = 1
     }
-    if(selectedGadgetName=="Spark"){gadgetGlobal = sparkBlasterGlobal}
-    if(!gadgetGlobal){
+    if(selectedGadgetName=="Spark"){
         gadgetGlobal = sparkBlasterGlobal
-        selectedGadget = "Spark"
+        muzzelEffect.colors = [rgb(255, 255, 31), rgb(218, 218, 218), rgb(236, 236, 236)]
+        beamTrailEffect.count = 1
     }
 
     //Initialize labels
@@ -669,7 +787,7 @@ if(pixelate){
         color(textColor),
     ])
     const healthLabel = add([
-        text(`Health: ${player.hp()}`, { 
+        text(`Health: ${player.hp}`, { 
                 font: "jerseyo",
                 size: 40
             }),
@@ -694,6 +812,7 @@ if(pixelate){
         anchor("center"),
         pos(0, 0),
         color(textColor),
+        opacity(1)
     ])
     const specialRoundLabel = add([
         text("", { 
@@ -705,26 +824,341 @@ if(pixelate){
         color(textColor),
     ])
 
-    function spawnEnemy(difficulty, makeBoss){
+    //Add health bar and text for boss name
+    let bossHealthBar = add([
+        rect(100, 30),
+        outline(4, rgb(0, 0, 0)),
+        pos(0, 0),
+        anchor("center"),
+        color(255, 0, 0),
+        opacity(0),
+        { initialWidth: 100 }
+    ])
+    let bossHealthText = add([
+        text("big boss error", {
+            font: "jerseyo",
+            size: 65
+        }),
+        pos(0, 0),
+        anchor("center"),
+        color(255, 255, 255),
+        opacity(0)
+    ])
+
+    function throwGhost(){
+
+    }
+
+    //Boss(es?)
+    let glady = {
+        bossName: "Glady the Stabby",
+        bossSprite: "glady",
+        bossHealth: 1500,
+        bossSpeed: 140,
+        bossDamage: 20,
+        bossMaxMainAttackCooldown: 2,
+        mainAttack(boss, player){
+            let direction = boss.pos.sub(player.pos).unit()
+            player.momentum = player.momentum.add(direction.scale(24000)) //Add momentum vector scaling with speed
+            spawnParticles(player.pos, direction.angle(), pullEffect)
+
+        }
+    }
+
+    let pumpka = {
+        bossName: "Pumpka the Haunting",
+        bossSprite: "pumpka",
+        bossHealth: 1200,
+        bossSpeed: 100,
+        bossDamage: 15,
+        bossMaxMainAttackCooldown: 1.5,
+        mainAttack(boss, player){
+            let baseDir = playerPredictedPos.sub(boss.pos).unit()
+            let spread = 30
+            for(let i=0; i<5; i++){
+                let angle
+                angle = baseDir.angle() + (i*(spread/5))-(spread/2)
+                const direction = Vec2.fromAngle(angle)
+                const projectile = add([
+                    pos(boss.pos), sprite("enemyBullet"),
+                    area({ collisionIgnore: ["dash","beam"], isSensor: true }), anchor("center"),
+                    color(255, 20, 20), "enemyBeam", "object",
+                    //Projectile speed scales with difficulty
+                    { speed: Math.max(350, boss.speed*0.5) , dir: direction.unit() },
+                    offscreen({ destroy: true }),   //Save memory
+                ])
+                projectile.onUpdate(() => {if(!isPaused){projectile.move(projectile.dir.scale(projectile.speed))}})
+                spawnParticles(boss.pos, angle, enemyBeamEffect)
+                projectile.onCollide("player", (player) => {
+                    attackPlayer(Math.round(boss.enemyDamage/5)*2)
+                    destroy(projectile)
+                })
+            }
+        }
+    }
+
+    let skuller = {
+        bossName: "Skuller the Summoner",
+        bossSprite: "skuller",
+        bossHealth: 1000,
+        bossSpeed: 100,
+        bossDamage: 10,
+        bossMaxMainAttackCooldown: 5,
+        mainAttack(boss, player){
+            for (let i = 0; i < 5; i++){
+                const angle = (i / 5) * Math.PI * 2
+                const radius = 300
+                const offset = vec2(Math.cos(angle) * radius, Math.sin(angle) * radius)
+                const target = player.pos.add(offset)
+                //Difficulty should increase for summons or scaling will fail
+                createEnemy(target.x, target.y, boss.difficulty)
+                spawnParticles(target, 0, skullerSummonEffect)
+            }
+        }
+        /*mainAttack(boss, player){
+            for (let i = 0; i < 5; i++){
+                const angle = (i / 5) * Math.PI * 2
+                const radius = 300
+                const offset = vec2(Math.cos(angle) * radius, Math.sin(angle) * radius)
+                const target = player.pos.add(offset)
+                //Difficulty should increase for summons or scaling will fail
+                let enemy = createEnemy(target.x, target.y, boss.difficulty)
+                enemy.color = rgb(0, 97, 8)
+                spawnParticles(enemy.pos, 0, skullerSummonEffect)
+            }
+        }*/
+    }
+
+    let flowy = {
+        bossName: "Flowy the Floral",
+        bossSprite: "flowy",
+        bossHealth: 1500,
+        bossSpeed: 95,
+        bossDamage: 10,
+        bossMaxMainAttackCooldown: 4,
+        mainAttack(boss, player){
+            //Less damage cause guaranteed hit
+            attackPlayer(boss.enemyDamage/2)
+            boss.hp += boss.enemyDamage*30
+            bossHealthBar.color = rgb(0, 255, 0)
+            wait(0.1, () => {
+                bossHealthBar.color = rgb(255, 0, 0)
+            })
+            spawnParticles(boss.pos, 0, flowyHealEffect)
+        }
+    }
+
+    let beantle = {
+        bossName: "Beantle the Poisonous",
+        bossSprite: "beantle",
+        bossHealth: 1500,
+        bossSpeed: 120,
+        bossDamage: 10,
+        bossMaxMainAttackCooldown: 3,
+        mainAttack(boss, player){
+            let eggTimer = 1    //Time for egg to crack
+            let poisonTimer = 6 //Time for poison to dissipate
+            const egg = add([
+                sprite("egg"), anchor("center"), pos(boss.pos),
+                opacity(), "boss", "object",    //Uses boss tag for cleanup in endRound()
+            ])
+            wait(eggTimer, () => {
+                if(!egg.exists()){return}
+                egg.use(sprite("eggCracked"))
+                egg.use(lifespan(0, { fade: poisonTimer }),)
+                let poisonMist = add([
+                    circle(400), color(0, 200, 0), anchor("center"), pos(egg.pos),
+                    area({ collisionIgnore: ["enemy", "ammo"], isSensor: true }),
+                    lifespan(0, { fade: poisonTimer }), opacity(0.5), "boss", "object",
+                ])
+                let poisonTick = loop(0.5, () => {  //Tick every 0.5 sec for dmg
+                    if(!poisonMist.exists()){poisonTick.cancel();return}
+                    if(player.exists() && poisonMist.isColliding(player)){attackPlayer(Math.round(boss.enemyDamage/2))}
+                    spawnParticles(poisonMist.pos, 0, beantlePoisonEffect)
+                })
+                wait(poisonTimer, () => {destroy(egg); destroy(poisonMist)})
+            })
+        }
+    }
+
+    let marroc = {
+        bossName: "Marroc the Magician",
+        bossSprite: "marroc",
+        bossHealth: 1300,
+        bossSpeed: 110,
+        bossDamage: 13,
+        bossMaxMainAttackCooldown: 3.3,
+        mainAttack(boss, player){
+            spawnParticles(boss.pos, 0, marrocTeleportEffect)
+            boss.pos.x = rand(minX + 100, maxX - 100)
+            boss.pos.y = rand(minY + 100, maxY - 100)
+            spawnParticles(boss.pos, 0, marrocTeleportEffect)
+        }
+    }
+
+    let zombean = {
+        bossName: "Zombean the Hungry",
+        bossSprite: "zombean",
+        bossHealth: 1800,
+        bossSpeed: 100,
+        bossDamage: 15,
+        bossMaxMainAttackCooldown: 5,
+        mainAttack(boss, player){
+            let bean = add([
+                sprite("bean"), anchor("center"), health(5),
+                pos(rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100)),
+                area({ collisionIgnore: ["ammo", "player"], isSensor: true }),
+                opacity(), "bean", "object", "enemy"
+            ])
+            bean.onUpdate(() => {
+                if(!isPaused){
+                    const direction = boss.pos.sub(bean.pos).unit()
+                    bean.move(direction.scale(250))
+                }
+            })
+            let beanEffectGenerator = loop(0.5, () => {  //Tick every 0.5 sec for dmg
+                if(!bean.exists()){beanEffectGenerator.cancel();return}
+                spawnParticles(bean.pos, 0, hitEffect)
+            })
+            bean.on("death", () => {
+                addKaboom(bean.pos); shake(8); destroy(bean)
+            })
+            boss.onCollideUpdate("bean", (bean) => {
+                destroy(bean)
+                boss.hp += 500 * boss.difficulty
+                bossHealthBar.color = rgb(0, 255, 0)
+                wait(0.1, () => {
+                    bossHealthBar.color = rgb(255, 0, 0)
+                })
+                spawnParticles(boss.pos, 0, flowyHealEffect)
+            })
+        }
+    }
+
+    let resal = {
+        bossName: "Resal the ",
+        bossSprite: "resal",
+        bossHealth: 1300,
+        bossSpeed: 110,
+        bossDamage: 13,
+        bossMaxMainAttackCooldown: 3.3,
+        mainAttack(boss, player){
+            //Boss that shoots lasers from random spots. 
+            //Lasers flash before firing
+            let laser = add([
+
+            ])
+        }
+    }
+    
+    let bosses = [glady, pumpka, skuller, flowy, beantle, marroc]
+    //let bosses = [marroc, skuller]
+    let boss = false
+
+    function spawnEnemy(difficulty, boss){
         const x = rand(minX + 40, maxX - 40)    //Within map, not on outer walls
         const y = rand(minY + 40, maxY - 40)
+        let spawnMarkerSprite = "spawnMarker"
+        if(boss !== false){
+            spawnMarkerSprite = "spawnMarker"//"bossSpawnMarker"
+        }
         const marker = add([
-            pos(x, y), sprite("spawnMarker"), opacity(0.75),
+            pos(x, y),
+            sprite(`${spawnMarkerSprite}`),
+            opacity(0.75),
             "spawnMarker",
         ])
         wait(1.25, () => {
             //Check game is still in progress
             if(marker.exists()) destroy(marker)
-            if(!isPaused && player.exists() && !roundComplete){createEnemy(x, y, difficulty, makeBoss)}
+            if(!isPaused && player.exists() && !roundComplete){
+                if(boss !== false){createBoss(x, y, difficulty, boss)}
+                else{createEnemy(x, y, difficulty)}
+            }
         })
     }
 
-    function createEnemy(x, y, difficulty, makeBoss){
+    function createBoss(x, y, difficulty, bossData){
         //Initial stats scale with diff
-        let boss = false
+        let enemySprite = `${bossData.bossSprite}`
+        let enemyHealth = bossData.bossHealth * difficulty
+        let enemySpeed = bossData.bossSpeed
+        let enemyDamage = bossData.bossDamage * difficulty
+        let maxMainAttackCooldown = bossData.bossMaxMainAttackCooldown
+        let mainAttack = bossData.mainAttack
+        let scaleVal = 2
+        //Uses both a normal melee attack and also a special which can be stored in the boss data.
+        //This requires 2 in object timers and 1 or 2 boss data attributes depending
+        //on if you want to decide the regular attack speed of a boss.
+
+        boss = add([
+            sprite(`${enemySprite}`),
+            pos(x, y),
+            area({ collisionIgnore: ["dash"]}), //Cant hit player when dashing
+            anchor("center"),
+            body(),
+            health(enemyHealth),
+            color(),
+            scale(scaleVal),
+            "enemy","boss",
+            "object",
+            "dash", //Enemies dont collide using player dash tag
+            //OOP stat tracking for easy coding later
+            { speed: enemySpeed, enemyDamage, attackCooldown: 0.5, mainAttackCooldown: 1, maxMainAttackCooldown, mainAttack, difficulty },
+        ])
+
+
+        boss.onUpdate(() => {
+            if(!isPaused){
+                let direction = player.pos.sub(boss.pos).unit()
+                if(boss.pos.dist(player.pos) > 300){
+                    direction = playerPredictedPos.sub(boss.pos).unit()
+                }
+                if(boss.mainAttackCooldown <= 0){  //If cooldown over then shoot
+                    boss.mainAttack(boss, player)
+                    boss.mainAttackCooldown = boss.maxMainAttackCooldown
+                }
+                boss.move(direction.scale(boss.speed))
+                boss.attackCooldown -= dt()
+                boss.mainAttackCooldown -= dt()
+
+                //Flip enemies if facing wrong direction
+                let facingLeft = direction.x < 0
+                boss.flipX = facingLeft  
+            }
+        })
+        
+        //Collision with enemy
+        boss.onCollideUpdate("player", (player) => {
+            if(boss.attackCooldown > 0){
+                return
+            }
+            attackPlayer(boss.enemyDamage)
+            boss.attackCooldown = 0.5
+        })
+
+        boss.on("death", () => {
+            addKaboom(boss.pos)
+            shake(16)
+            spawnTreasure(boss.pos, difficulty)
+            roundLabel.opacity = 1
+            bossHealthBar.opacity = 0; bossHealthText.opacity = 0
+            destroy(boss)
+            boss = false
+            enemiesDied++
+            //Update stats if new highscore
+            if(enemiesDied > highestEnemiesDied){highestEnemiesDied = enemiesDied}
+            //Check if not killed by endRound() cleanup
+            if(!roundComplete){revealLore(`${bossData.bossSprite}Lore`)}
+        })
+        return boss
+    }
+
+    function createEnemy(x, y, difficulty){
+        //Initial stats scale with diff
         let enemySprite = "ghosty"
         let enemyHealth = 35 * difficulty
-        let enemySpeed = Math.max(150, (150) * difficulty * 0.3)
+        let enemySpeed = Math.max(150, 150 * difficulty * 0.2)
         let enemyType = "chaser"
         let randColor = rgb(Math.random() * 255 + 100, Math.random() * 100 + 100, Math.random() * 100 + 100)
         let maxAttackCooldown = 2
@@ -732,15 +1166,7 @@ if(pixelate){
         let coinsDropped = Math.ceil(0.5*difficulty)
 
         //Override values
-        if(makeBoss){
-            enemySprite = "boss"
-            enemyHealth = 250 * difficulty
-            enemySpeed *= 1.7
-            enemyDamage *= 2.5
-            coinsDropped *= 5
-            boss = true
-        }
-        else if(Math.random() < 0.25){
+        if(Math.random() < 0.25 && !allShooters || allChargers){
             enemySprite = "bag"
             enemyType = "charger"
             enemySpeed *= 1.2
@@ -748,7 +1174,7 @@ if(pixelate){
             maxAttackCooldown = 1.5
             enemyDamage *= 1.5
         }
-        else if(Math.random() < 0.25){
+        else if(Math.random() < 0.25 && !allChargers || allShooters){
             enemySprite = "dino"
             enemyType = "shooter"
             enemySpeed *= 0.7
@@ -756,15 +1182,13 @@ if(pixelate){
             maxAttackCooldown = 3
             enemyDamage *= 2
         }
-        /*All enemies become dinos? or should they just be shooters but keep their stats?
-        if(trait.enemyType){
-            enemySprite = "dino"
-            enemyType = "shooter"
-            enemySpeed *= 0.7
-            enemyHealth *= 0.7
-            maxAttackCooldown = 3
-            enemyDamage *= 2
-        }*/
+        else if(Math.random() < 0.25){
+            enemySprite = "ghostiny"
+            enemyType = "chaser"
+            enemySpeed *= 1.5
+            enemyHealth *= 0.5
+            maxAttackCooldown = 2
+        }
 
         const enemy = add([
             sprite(`${enemySprite}`),
@@ -778,17 +1202,12 @@ if(pixelate){
             "object",
             "dash", //Enemies dont collide using player dash tag
             //OOP stat tracking for easy coding later
-            { speed: enemySpeed, isBoss: boss, enemyType, attackCooldown: 0.5, maxAttackCooldown, chargeDirection: null, chargeTimer: 0, colorRGB: randColor, enemyDamage, coinsDropped },
+            { speed: enemySpeed, enemyType, attackCooldown: 0.5, maxAttackCooldown, chargeDirection: null, chargeTimer: 0, colorRGB: randColor, enemyDamage, coinsDropped },
         ])
 
         enemy.on("death", () => {
-            //if(Math.random()*1 < 0.7){  //70% chance of explosion
-                addKaboom(enemy.pos)
-                shake(8)
-                //if(player.pos.dist(enemy.pos) < 80){    //Player takes damage if too close
-                //player.hurt(20)
-                //}
-            //}
+            addKaboom(enemy.pos)
+            shake(8)
             for(let i=0; i<enemy.coinsDropped; i++){spawnCoin(enemy.pos)}
             destroy(enemy)
             enemiesDied++
@@ -805,6 +1224,9 @@ if(pixelate){
         destroyAll("enemyBeam")
         destroyAll("coin")
         destroyAll("enemy")
+        boss = false
+        roundLabel.opacity = 1
+        bossHealthBar.opacity = 0; bossHealthText.opacity = 0
         destroyAll("spawnMarker")
         destroyAll("mushroom")
         destroyAll("particle")
@@ -819,6 +1241,8 @@ if(pixelate){
         extraSpeed = false
         doubleEnemies = false
         doubleDifficulty = false
+        allChargers = false
+        allShooters = false
         roundLabel.text = ``
         roundLabel.color = rgb(255, 255, 255)
         specialRoundLabel.text = ``
@@ -850,7 +1274,7 @@ if(pixelate){
         }
         if(questionsInGame){startQuestion()}
         else{websiteGoTo('upgrade')}
-        onClick(() => prepareStart())
+        onMousePress(() => prepareStart())
     }
 
     function prepareStart(){
@@ -859,9 +1283,9 @@ if(pixelate){
             coinsLabel.text = `Coins: ${coins}`
             controlsLabel.text = ``
             upgrade()
-            if(player.hp() != player.maxHealth){
-                player.heal(player.maxHealth - player.hp())
-                healthLabel.text = `Health: ${Math.floor(player.hp())}` //Update health label
+            if(player.hp != player.maxHealth){
+                player.hp += (player.maxHealth - player.hp)
+                healthLabel.text = `Health: ${Math.floor(player.hp)}` //Update health label
             } //Heal if missing hp
             let nextWaveTime = 5
             const clock = add([timer()])
@@ -914,13 +1338,15 @@ if(pixelate){
         upgradesToApply = []
     }
 
-    function spawnWave(time, waves, enemyNum, difficulty, bosses){
+    function spawnWave(time, waves, enemyNum, difficulty, boss){
         //Clocks loops every time argument amount of seconds
         //Bosses spawn first before clock starts
         //Every loop spawn enemies up to enemyNum
-        for(let i=0; i<bosses; i++){
-            spawnEnemy(difficulty, true)    //True means enemy is a boss
-        }
+
+        /*for(let i=0; i<bosses; i++){
+            spawnEnemy(difficulty, bosses[i])    //True means enemy is a boss
+        }*/
+        spawnEnemy(difficulty, boss)
         const clock = add([timer()])
         clock.loop(time, () => {
             if(roundComplete){destroy(clock)}
@@ -937,6 +1363,8 @@ if(pixelate){
     let extraSpeed = false
     let doubleEnemies = false
     let doubleDifficulty = false
+    let allChargers = false
+    let allShooters = false
 
     //Make functions for each special condition
     function doubleCoinsRound(){roundLabel.color = rgb(255, 191, 0); specialRoundLabel.text = `Double Coins!`; doubleCoins = true}
@@ -944,6 +1372,10 @@ if(pixelate){
     function extraSpeedRound(){roundLabel.color = rgb(0, 234, 255); specialRoundLabel.text = `Extra Speed!`; extraSpeed = true}
     function doubleEnemiesRound(){roundLabel.color = rgb(255, 111, 0); specialRoundLabel.text = `Double Enemies!`; doubleEnemies = true}
     function doubleDifficultyRound(){roundLabel.color = rgb(255, 0, 0); specialRoundLabel.text = `Double Difficulty!`; doubleDifficulty = true}
+    function allChargersRound(){roundLabel.color = rgb(0, 255, 170); specialRoundLabel.text = `All Chargers!`; allChargers = true}
+    function allShootersRound(){roundLabel.color = rgb(255, 0, 234); specialRoundLabel.text = `All Shooters!`; allShooters = true}
+
+
     
     //If special round, pick random index and run function
     const specialRounds = [
@@ -952,6 +1384,8 @@ if(pixelate){
         extraSpeedRound,
         doubleEnemiesRound,
         doubleDifficultyRound,
+        allChargersRound,
+        allShootersRound,
     ]
 
     function startRound(){
@@ -960,32 +1394,48 @@ if(pixelate){
         //Decide round stats
         let enemyNum = Math.floor(2 + round * 1.5)
         let waves = Math.min(5, 1 + Math.floor(round / 3))
-        let difficulty = 0.4 + round * 0.6
+        let difficulty = 0.7 + round * 0.3
         difficulty *= diffLevel
-        let bosses = Math.floor(round/5)
-        //if(true){     //For testing special rounds
-        if(Math.random() < 0.075){
+        boss = false
+        let bossName = "big boss placeholder name"
+        //Mandatory boss fight every 5 rounds
+        if(round % 5 == 0){
+        //if(true){
+            boss = choose(bosses)
+            isRoundSpecial = true
+            roundLabel.opacity = 0
+            bossHealthBar.opacity = 1; bossHealthText.opacity = 1
+            bossHealthBar.width = boss.bossHealth*difficulty
+            bossHealthBar.initialWidth = bossHealthBar.width
+            bossName = boss.bossName
+            bossHealthText.text = `${bossName}`
+        }
+        else if(Math.random() < 0.075){
             isRoundSpecial = true
             choose(specialRounds)() //Activate random special round function
         }
+
         if(doubleDifficulty){difficulty *= 2}
-        if(doubleEnemies){enemyNum *= 2; bosses *= 2}
+        if(doubleEnemies){enemyNum *= 2}
         
-        spawnWave(3, waves, enemyNum, difficulty, bosses)
+        spawnWave(3, waves, enemyNum, difficulty, boss)
+
         //Refresh mushrooms
         for(let i = 0; i<5; i++){
             spawnMushroom(rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100), difficulty)
         }
         //Clock to track how long round will last
         let roundTimer = (round*3+9)
+        if(boss !== false){roundTimer = Math.round(roundTimer *= 1.5)}
         const roundClock = add([timer()])
         roundClock.loop(1, () => {
             if(!isPaused){
                 if(roundComplete){destroy(roundClock)}
                 else{
-                    roundLabel.text = `Round ${round}: ${roundTimer}s`
+                    if(boss !== false){bossHealthText.text = `${bossName}: ${roundTimer}s`}
+                    else{roundLabel.text = `Round ${round}: ${roundTimer}s`}
                     //Regen health
-                    if(player.hp() < player.maxHealth && roundTimer % 2 == 0 && player.regenValue > 0){healPlayer(player.regenValue)}
+                    if(player.hp < player.maxHealth && roundTimer % 2 == 0 && player.regenValue > 0){healPlayer(player.regenValue)}
                     roundTimer--
                     if(roundTimer <= -1){   //If clock done
                         destroy(roundClock)
@@ -1000,14 +1450,22 @@ if(pixelate){
 
     onUpdate(() => {
         for(const enemy of get("enemy")){   //For each enemy
-            if(!enemy.exists()){  //Check if enemy destroyed
+            if(!enemy.exists() && !enemy.has("boss")){  //Check if enemy destroyed
                 continue
             }
             if(!isPaused){
                 //Move enemy either to player with charge, by speed or away if too close
                 let direction = player.pos.sub(enemy.pos).unit()
-                //Bosses track when far from player
-                if(enemy.isBoss && enemy.pos.dist(player.pos) > 200){direction = playerPredictedPos.sub(enemy.pos).unit()}
+
+                /*Bosses track when far from player
+                if(enemy.isBoss && enemy.pos.dist(player.pos) > 200){
+                    direction = playerPredictedPos.sub(enemy.pos).unit()
+                    if(enemy.attackCooldown <= 0){  //If cooldown over then shoot
+                        enemyFire(enemy, direction, 5)
+                        pullPlayer(enemy, 300)
+                        enemy.attackCooldown = enemy.maxAttackCooldown
+                    }
+                }*/
                 if(enemy.enemyType === "charger"){
                     if(enemy.chargeTimer <= 0){ //If cooldown over then start new charge
                         enemy.chargeDirection = direction
@@ -1022,7 +1480,7 @@ if(pixelate){
                     else if(distance < 240){enemy.move(direction.scale(-enemy.speed))}  //Move away from player
                     if(enemy.attackCooldown <= 0){  //If cooldown over then shoot
                         const projectile = add([
-                            pos(enemy.pos), sprite("enemyBullet"), area({ collisionIgnore: ["dash"]}), color(255, 20, 20),
+                            pos(enemy.pos), sprite("enemyBullet"), area({ collisionIgnore: ["dash","beam"], isSensor: true }), color(255, 20, 20),
                             "enemyBeam", "object",
                             { speed: 300 , dir: direction },
                             offscreen({ destroy: true }),   //Save memory
@@ -1036,10 +1494,34 @@ if(pixelate){
                         enemy.attackCooldown = enemy.maxAttackCooldown
                     }
                 }
+                else if(enemy.enemyType === "wanderer"){
+                    //Wander in random dir then change dir
+                    let randomPosition = (rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100))
+                    direction = randomPosition.pos.sub(enemy.pos).unit()
+                    const distance = enemy.pos.dist(player.pos)
+                    if(distance > 360){enemy.move(direction.scale(enemy.speed))}    //Move to player
+                    else if(distance < 240){enemy.move(direction.scale(-enemy.speed))}  //Move away from player
+                    if(enemy.attackCooldown <= 0){  //If cooldown over then shoot
+                        enemy.attackCooldown = enemy.maxAttackCooldown
+                    }
+                }
                 else enemy.move(direction.scale(enemy.speed))
+
+                //Flip enemies if facing wrong direction
+                let facingLeft = direction.x < 0
+                enemy.flipX = facingLeft
             }
             enemy.attackCooldown -= dt()    //Cooldown changes by time passed
         }
+    })
+
+    //Collision with enemy
+    onCollideUpdate("player", "enemy", (player, enemy) => {
+        if(enemy.attackCooldown > 0 || enemy.enemyType == "shooter"){
+            return
+        }
+        attackPlayer(enemy.enemyDamage)
+        enemy.attackCooldown = 0.5
     })
 
     //Player controls
@@ -1059,13 +1541,13 @@ if(pixelate){
         //addKaboom(playerPredictedPos) //For tracking predicted pos
 
         //Animation logic
-        if(dir.x !== 0 && !player.is("dash")){
+        if(dir.x !== 0 && !player.has("dash")){
             //Change direction to way player is moving
             facingLeft = dir.x < 0
             player.flipX = facingLeft
         }
         let nextAnimation
-        if(player.is("dash")){
+        if(player.has("dash")){
             //Slide while using dash
             nextAnimation = "slide"
         }
@@ -1100,7 +1582,7 @@ if(pixelate){
                 player.momentum = vec2(0, 0)
             }
         }
-        if(isRoundSpecial && roundComplete == false){shake(1)}
+        if(isRoundSpecial && roundComplete == false){shake(0.1)}
 
         player.cooldown -= dt()
 
@@ -1174,13 +1656,13 @@ if(pixelate){
             player.cooldown = 1.5
             player.play("slide")
             playerAnimation = "slide"
-            player.use("dash")
+            player.tag("dash")
             player.use(opacity(0.5))
             spawnText(player.pos, "Dash")
             spawnParticles(player.pos, dashDirection.angle(), dashEffect)
             //Dash for 0.3 seconds with collision ingore tag
             wait(0.3, () => {
-                player.unuse("dash")
+                player.untag("dash")
                 player.use(opacity(1))
             })
         }
@@ -1219,15 +1701,6 @@ if(pixelate){
         spawnText(player.pos, blabber())
         burp()
     })
-    
-    //Collision with enemy
-    onCollideUpdate("player", "enemy", (player, enemy) => {
-        if(enemy.attackCooldown > 0 || enemy.enemyType == "shooter"){
-            return
-        }
-        attackPlayer(enemy.enemyDamage)
-        enemy.attackCooldown = 0.5
-    })
 
     player.onUpdate(() => { 
         //Camera follows point between player and mouse cursor
@@ -1243,8 +1716,15 @@ if(pixelate){
         healthLabel.pos = camPos().add(vec2(-width()/2 + 20, height()/2 - 30))
         hintLabel.pos = camPos().add(vec2(0, -height()/2 + 90))
         controlsLabel.pos = camPos().add(vec2(0, -height()/2 + 200))
-        roundLabel.pos = camPos().add(vec2(0, -height()/2 + 60))
         specialRoundLabel.pos = camPos().add(vec2(0, -height()/2 + 120))
+        roundLabel.pos = camPos().add(vec2(0, -height()/2 + 60))
+
+        if(boss !== false){
+            bossHealthText.pos = camPos().add(vec2(0, -height()/2 + 60))
+            bossHealthBar.pos = camPos().add(vec2(0, -height()/2 + 110))
+            bossHealthBar.width = (boss.hp/bossHealthBar.initialWidth)*(width()-300)
+        }
+
         const diff = mouseWorldPos.sub(player.pos)
         let angle = Math.atan2(diff.y, diff.x)*(180/Math.PI)    //Convert to degrees
         blasterSprite.angle = angle
@@ -1273,7 +1753,7 @@ if(pixelate){
             opacity(0.8),
         ])
         add([
-            text(`Round: ${round-1}`, { 
+            text(`Round: ${round}`, { 
                 font: "jerseyo",
                 size: 65 
             }),
@@ -1366,6 +1846,7 @@ if(pixelate){
         roundComplete = true
         isPaused = true
         showDeathScreen({ score: enemiesDied*coins*diffLevel*round, round: Math.max(1, round - 1) })
+        revealLore("playerLore")
     })
 })
 
@@ -1516,12 +1997,12 @@ scene(2, () => {
     onKeyDown("d",() => {player.move(+player.speed, 0)})
 
     player.onCollide("tile", (tile) => {
-        tile.unuse("tile")  //VERY IMPORTANT!!! All tiles with "tile" tag are checked for collision, so now cracked tiles are no longer checked for collision
+        tile.untag("tile")  //VERY IMPORTANT!!! All tiles with "tile" tag are checked for collision, so now cracked tiles are no longer checked for collision
         tile.use(color(255, 0, 0))
         wait(0.7, () => {
             shake()
             tile.use(body({ isStatic: false }))
-            tile.unuse("area")
+            tile.untag("area")
         })
         wait(1.3, () => {
             tile.destroy()
@@ -1689,7 +2170,7 @@ scene(4, () => {
             bullet.move(bullet.dir.scale(bullet.speed))
         })
         bullet.onCollide("enemy", (enemy) => {
-            enemy.hurt(20)
+            enemy.hp -= (20)
             bullet.destroy()
         })
     }
@@ -1722,7 +2203,7 @@ scene(4, () => {
                 ])
                 //Move by speed attribute every frame
                 bullet.onUpdate(() => {bullet.move(bullet.dir.scale(this.bulletSpeed))})
-                bullet.onCollide("enemy", (enemy) => {enemy.hurt(this.bulletDamage), bullet.destroy()})
+                bullet.onCollide("enemy", (enemy) => {enemy.hp -= (this.bulletDamage), bullet.destroy()})
             }
         }
     }
@@ -1749,7 +2230,7 @@ scene(4, () => {
         color(textColor),
     ])
     const healthLabel = add([
-        text(`Health: ${player.hp()}`),
+        text(`Health: ${player.hp}`),
         pos(24, height()-100),
         color(textColor),
     ])
@@ -1802,7 +2283,7 @@ scene(4, () => {
         score++
         //Update labels
         scoreLabel.text = `Score: ${score}`
-        healthLabel.text = `Health: ${player.hp()}`
+        healthLabel.text = `Health: ${player.hp}`
 
         for (const enemy of enemies){
             if(!enemy.exists()){
@@ -1825,7 +2306,7 @@ scene(4, () => {
 
     //Collision with enemy
     onCollideUpdate("player", "enemy", () => {
-        player.hurt(1)
+        player.hp -= (1)
         shake(8)
     })
     onDestroy("enemy", () => {
