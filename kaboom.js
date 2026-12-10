@@ -60,6 +60,7 @@ loadSprite("flowy", "flowy.png")
 loadSprite("beantle", "beantle.png")
 loadSprite("marroc", "marroc.png")
 loadSprite("zombean", "zombean.png")
+loadSprite("lenva", "lenva.png")
 loadSprite("ghostiny", "ghostiny.png")
 loadSprite("egg", "egg.png")
 loadSprite("eggCracked", "eggCracked.png")
@@ -845,11 +846,7 @@ if(pixelate){
         opacity(0)
     ])
 
-    function throwGhost(){
-
-    }
-
-    //Boss(es?)
+    //Bosses
     let glady = {
         bossName: "Glady the Stabby",
         bossSprite: "glady",
@@ -873,7 +870,7 @@ if(pixelate){
         bossDamage: 15,
         bossMaxMainAttackCooldown: 1.5,
         mainAttack(boss, player){
-            let baseDir = playerPredictedPos.sub(boss.pos).unit()
+            let baseDir = player.pos.sub(boss.pos).angle()
             let spread = 30
             for(let i=0; i<5; i++){
                 let angle
@@ -1050,9 +1047,108 @@ if(pixelate){
             ])
         }
     }
-    
-    let bosses = [glady, pumpka, skuller, flowy, beantle, marroc]
-    //let bosses = [marroc, skuller]
+
+let lenva = {
+    bossName: "Lenva the Blinding",
+    bossSprite: "lenva", // Replace with your sprite name
+    bossHealth: 1400,
+    bossSpeed: 120,
+    bossDamage: 25,
+    bossMaxMainAttackCooldown: 3,
+    mainAttack(boss, player) {
+        let targetAngle = player.pos.sub(boss.pos).angle()
+        let laserLength = 1200
+        let maxLaserWidth = 48
+
+
+        let laser = add([
+            rect(laserLength, 6),
+            pos(boss.pos),
+            anchor("left"),
+            rotate(targetAngle),
+            color(255, 50, 50),
+            opacity(0.4),
+            z(10),
+            {
+                flashTimer: 0,
+                hasHitPlayer: false,
+            }
+        ])
+
+        //Tween the warning beam slightly wider before firing
+        tween(
+            laser.height,
+            14,
+            0.8,
+            (val) => laser.height = val,
+            easings.easeOutQuad
+        )
+
+        //Use onUpdate and dt() to animate the white flashing and lock position to boss
+        laser.onUpdate(() => {
+            //Keep the laser anchored to the boss if the boss moves
+            laser.pos = boss.pos
+
+            if(!laser.isFiring){
+                laser.flashTimer += dt()
+                //laser.angle = player.pos.sub(boss.pos).angle()
+                
+                //Rapidly alternate between red and white using a sine wave
+                if(Math.sin(laser.flashTimer * 35) > 0){
+                    laser.color = rgb(255, 255, 255) //Flash white
+                    laser.opacity = 0.85
+                }
+                else{
+                    laser.color = rgb(255, 50, 50) // Back to red
+                    laser.opacity = 0.35
+                }
+            }
+        })
+
+
+        wait(0.7, () => {
+            if(!laser.exists()){return}
+
+            laser.isFiring = true
+            laser.color = rgb(255, 255, 255)
+            laser.opacity = 1
+            
+            // Add collision area now that the beam is active
+            laser.use(area({isSensor: true}))
+
+            // Check collision with player during the active blast
+            laser.onCollide("player", (player) => {
+                if(!laser.hasHitPlayer){
+                    attackPlayer(boss.enemyDamage)
+                }
+            })
+
+            // Tween the beam expanding to full width, then shrinking away
+            tween(
+                laser.height,
+                maxLaserWidth,
+                0.1,
+                (val) => laser.height = val,
+                easings.easeOutBack
+            ).then(() => {
+                // Shrink width and fade out after impact
+                tween(
+                    laser.height,
+                    0,
+                    0.25,
+                    (val) => laser.height = val,
+                    easings.easeInQuad
+                ).then(() => {
+                    destroy(laser)
+                })
+            })
+        })
+    }
+}
+
+
+    let bosses = [glady, pumpka, skuller, flowy, beantle, marroc, lenva]
+    //let bosses = [lenva]
     let boss = false
 
     function spawnEnemy(difficulty, boss){
