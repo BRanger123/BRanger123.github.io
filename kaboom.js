@@ -288,7 +288,7 @@ if(pixelate){
                     "beam",   //For collision detection
                     "object",
                     { speed: this.beamSpeed, dir: direction, penetration: this.penetration },
-                    offscreen({ destroy: true }),   //Save processing power
+                    offscreen({ destroy: true, distance: 1000 }),   //Save processing power
                 ])
                 beam.onUpdate(() => {
                     //Moves in dir by speed every frame
@@ -885,7 +885,7 @@ if(pixelate){
                     color(255, 20, 20), "enemyBeam", "object",
                     //Projectile speed scales with difficulty
                     { speed: Math.max(350, boss.speed*0.5) , dir: direction.unit() },
-                    offscreen({ destroy: true }),   //Save memory
+                    offscreen({ destroy: true, distance: 1000 }),   //Save memory
                 ])
                 projectile.onUpdate(() => {if(!isPaused){projectile.move(projectile.dir.scale(projectile.speed))}})
                 spawnParticles(boss.pos, angle, enemyBeamEffect)
@@ -1398,8 +1398,8 @@ if(pixelate){
         difficulty *= diffLevel
         boss = false
         let bossName = "big boss placeholder name"
-        //Mandatory boss fight every 5 rounds
-        if(round % 5 == 0){
+        //Mandatory boss fight every x rounds
+        if(round % 3 == 0){
         //if(true){
             boss = choose(bosses)
             isRoundSpecial = true
@@ -1483,7 +1483,7 @@ if(pixelate){
                             pos(enemy.pos), sprite("enemyBullet"), area({ collisionIgnore: ["dash","beam"], isSensor: true }), color(255, 20, 20),
                             "enemyBeam", "object",
                             { speed: 300 , dir: direction },
-                            offscreen({ destroy: true }),   //Save memory
+                            offscreen({ destroy: true, distance: 1000 }),   //Save memory
                         ])
                         //Move to player by speed attribute value
                         projectile.onUpdate(() => {if(!isPaused){projectile.move(projectile.dir.scale(projectile.speed))}})
