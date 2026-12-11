@@ -59,6 +59,7 @@ loadSprite("glady", "glady.png")
 loadSprite("flowy", "flowy.png")
 loadSprite("beantle", "beantle.png")
 loadSprite("marroc", "marroc.png")
+loadSprite("lenva", "lenva.png")
 loadSprite("zombean", "zombean.png")
 loadSprite("ghostiny", "ghostiny.png")
 loadSprite("egg", "egg.png")
@@ -1147,7 +1148,7 @@ let lenva = {
 
 
     let bosses = [glady, pumpka, skuller, flowy, beantle, marroc, lenva]
-    //let bosses = [lazeron]
+    //let bosses = [lenva]
     let boss = false
 
     function spawnEnemy(difficulty, boss){
@@ -1494,7 +1495,7 @@ let lenva = {
         boss = false
         let bossName = "big boss placeholder name"
         //Mandatory boss fight every x rounds
-        if(round % 1 == 0){
+        if(round % 3 == 0){
         //if(true){
             boss = choose(bosses)
             isRoundSpecial = true
