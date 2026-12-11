@@ -60,7 +60,6 @@ loadSprite("flowy", "flowy.png")
 loadSprite("beantle", "beantle.png")
 loadSprite("marroc", "marroc.png")
 loadSprite("zombean", "zombean.png")
-loadSprite("lenva", "lenva.png")
 loadSprite("ghostiny", "ghostiny.png")
 loadSprite("egg", "egg.png")
 loadSprite("eggCracked", "eggCracked.png")
@@ -870,7 +869,7 @@ if(pixelate){
         bossDamage: 15,
         bossMaxMainAttackCooldown: 1.5,
         mainAttack(boss, player){
-            let baseDir = player.pos.sub(boss.pos).angle()
+            let baseDir = playerPredictedPos.sub(boss.pos).unit()
             let spread = 30
             for(let i=0; i<5; i++){
                 let angle
@@ -1148,7 +1147,7 @@ let lenva = {
 
 
     let bosses = [glady, pumpka, skuller, flowy, beantle, marroc, lenva]
-    //let bosses = [lenva]
+    //let bosses = [lazeron]
     let boss = false
 
     function spawnEnemy(difficulty, boss){
@@ -1495,7 +1494,7 @@ let lenva = {
         boss = false
         let bossName = "big boss placeholder name"
         //Mandatory boss fight every x rounds
-        if(round % 3 == 0){
+        if(round % 1 == 0){
         //if(true){
             boss = choose(bosses)
             isRoundSpecial = true
