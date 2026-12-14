@@ -1,7 +1,15 @@
 <!DOCTYPE html>
 <html>
     <head>
-        <title>Kabang</title>
+        <title>Kabang | Browser Arcade Shooter</title>
+        <meta name="description" content="Play Kabang, a browser-based arcade shooter game.">
+        <meta name="robots" content="index, follow">
+        <link rel="canonical" href="https://kabang.live/">
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="https://kabang.live/">
+        <meta property="og:title" content="Kabang | Browser Arcade Shooter">
+        <meta property="og:description" content="Play Kabang, a browser-based arcade shooter game.">
+        <meta name="twitter:card" content="summary">
         <link rel="preload" type="font/woff2" href="customFont.ttf">
         <link rel="stylesheet" href="website.css">
         <link rel="icon" href="favicon.ico?v=2" type="image/x-icon">
@@ -19,10 +27,12 @@
     <body id="body"> 
         <div id="menu">
             <h1 id="bannerText" class="title">
+                <!--<span>B</span><span>R</span><span>I</span><span>C</span><span>K</span><span>L</span><span>E</span><span>T</span>-->
+
                 <span>K</span><span>A</span><span>B</span><span>A</span><span>N</span><span>G</span><span>.live</span>
             </h1>
             <h3>By Barnaby Ranger</h3>
-            <h2 id="splashText" class="title"><span>New Kaplay v4000 engine!</span></h2>
+            <h2 id="splashText" class="title"><a href="https://kaplayjs.com/" target="_blank" rel="noopener noreferrer"><span>New Kaplay v4000 engine!</span></a></h2>
         	<div class="buttonContainer">
                 <button id="startButton" onclick="upgradeValue=0; websiteGoTo('weaponSelect')">START</button><br>
                 <button id="theHallButton" onclick="websiteGoTo('theHall')">THE HALL</button><br>
