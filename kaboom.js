@@ -1054,7 +1054,7 @@ let lenva = {
     bossHealth: 1400,
     bossSpeed: 120,
     bossDamage: 25,
-    bossMaxMainAttackCooldown: 3,
+    bossMaxMainAttackCooldown: 1.5,
     mainAttack(boss, player) {
         let targetAngle = player.pos.sub(boss.pos).angle()
         let laserLength = 1200
@@ -1091,7 +1091,7 @@ let lenva = {
 
             if(!laser.isFiring){
                 laser.flashTimer += dt()
-                //laser.angle = player.pos.sub(boss.pos).angle()
+                laser.angle = player.pos.sub(boss.pos).angle()
                 
                 //Rapidly alternate between red and white using a sine wave
                 if(Math.sin(laser.flashTimer * 35) > 0){
@@ -1112,34 +1112,35 @@ let lenva = {
             laser.isFiring = true
             laser.color = rgb(255, 255, 255)
             laser.opacity = 1
-            
-            // Add collision area now that the beam is active
-            laser.use(area({isSensor: true}))
+            wait(0.25, () => {
+                // Add collision area now that the beam is active
+                laser.use(area({isSensor: true}))
 
-            // Check collision with player during the active blast
-            laser.onCollide("player", (player) => {
-                if(!laser.hasHitPlayer){
-                    attackPlayer(boss.enemyDamage)
-                }
-            })
+                // Check collision with player during the active blast
+                laser.onCollide("player", (player) => {
+                    if(!laser.hasHitPlayer){
+                        attackPlayer(boss.enemyDamage)
+                    }
+                })
 
-            // Tween the beam expanding to full width, then shrinking away
-            tween(
-                laser.height,
-                maxLaserWidth,
-                0.1,
-                (val) => laser.height = val,
-                easings.easeOutBack
-            ).then(() => {
-                // Shrink width and fade out after impact
+                // Tween the beam expanding to full width, then shrinking away
                 tween(
                     laser.height,
-                    0,
-                    0.25,
+                    maxLaserWidth,
+                    0.1,
                     (val) => laser.height = val,
-                    easings.easeInQuad
+                    easings.easeOutBack
                 ).then(() => {
-                    destroy(laser)
+                    // Shrink width and fade out after impact
+                    tween(
+                        laser.height,
+                        0,
+                        0.25,
+                        (val) => laser.height = val,
+                        easings.easeInQuad
+                    ).then(() => {
+                        destroy(laser)
+                    })
                 })
             })
         })
@@ -1343,7 +1344,6 @@ let lenva = {
         roundLabel.color = rgb(255, 255, 255)
         specialRoundLabel.text = ``
         controlsLabel.text = `Click to continue with upgrade`
-        gameQuestions = true    //If quiz happens, tells website it was caused by game and shoudl return upgradeQuality
 
         let upgradeStrings = [
             "damage","capacity","speed","penetration","lifeSteal","crit",
@@ -1368,8 +1368,7 @@ let lenva = {
         for(let i=0; i<randomUpgrades.length; i++){
             document.getElementById(`${upgradeStrings[randomUpgrades[i]]}Upgrade`).style.display = "flex"
         }
-        if(questionsInGame){startQuestion()}
-        else{websiteGoTo('upgrade')}
+        websiteGoTo('upgrade')
         onMousePress(() => prepareStart())
     }
 
@@ -1379,10 +1378,14 @@ let lenva = {
             coinsLabel.text = `Coins: ${coins}`
             controlsLabel.text = ``
             upgrade()
+
+            //Heal if missing hp
             if(player.hp != player.maxHealth){
-                player.hp += (player.maxHealth - player.hp)
-                healthLabel.text = `Health: ${Math.floor(player.hp)}` //Update health label
-            } //Heal if missing hp
+                healPlayer(player.maxHealth - player.hp)
+                //player.hp += (player.maxHealth - player.hp)
+                //healthLabel.text = `Health: ${Math.floor(player.hp)}` //Update health label
+            }
+
             let nextWaveTime = 5
             const clock = add([timer()])
             clock.loop(1, () => {
@@ -1522,7 +1525,7 @@ let lenva = {
         }
         //Clock to track how long round will last
         let roundTimer = (round*3+9)
-        if(boss !== false){roundTimer = Math.round(roundTimer *= 1.5)}
+        if(boss !== false){roundTimer = Math.round(roundTimer *= 2.5)}
         const roundClock = add([timer()])
         roundClock.loop(1, () => {
             if(!isPaused){

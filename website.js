@@ -1,8 +1,6 @@
 //Website variables
 let levelGlobal = -1        //Globals so Kaboom objects can be seen in entire src
 let currentDivId = "menu"
-let questions
-let gameQuestions = false
 let answerStreak = 0
 let highestAnswerStreak = 0
 let highestEnemiesDied = 0
@@ -26,7 +24,6 @@ let upgradeCostIncrease = Number(document.getElementById('difficultySlider').val
 let upgradeText
 
 //Settings variables
-let questionsInGame = false 
 let darkMode = false
 let pixelate = false
 let particleEffects = true
@@ -63,34 +60,6 @@ function blabber(){
         }
     }
     return word.charAt(0).toUpperCase() + word.slice(1)
-}
-
-function getQuestions() {
-    const xhr = new XMLHttpRequest()
-    xhr.open('GET', 'questions.txt', false)
-    xhr.send()
-    if (xhr.status === 200) {
-        return xhr.responseText.trim().split('\n').map(line => {        //Maps string of each line by commas
-            const parts = line.split(',')
-            return {
-                question: parts[0].trim(),                              //Cut parts by taking first as question
-                answers: parts.slice(1).map(a => a.trim()),
-            }
-        })
-    }
-    console.error('Failed to load questions.txt')
-    return []
-}
-questions = getQuestions()
-
-function changeQuestions(){
-    return document.getElementById('customQuestions').value.trim().split('\n').map(line => {
-        const parts = line.split(',')
-        return {
-            question: parts[0].trim(),
-            answers: parts.slice(1).map(a => a.trim()),     //Use same trick even when no file is being used
-        }
-    })
 }
 
 var input = document.getElementById("body")
@@ -191,82 +160,8 @@ function resetAnswerButtons(){
     }
 }
 
-function startQuestion(){
-    websiteGoTo('questions')
-    if(gameQuestions){  //If game caused quiz
-        document.getElementById('questionBackButton').style.display = 'none'
-        document.getElementById('answerStreak').textContent = `Upgrade Multiplier: x${upgradeQuality}`
-    }
-    else{
-        document.getElementById('answerStreak').textContent = `Answer Streak: ${answerStreak}`
-    }
-    document.getElementById('continueButton').style.display = 'none'
-    document.getElementById('continueGameButton').style.display = 'none'
-    const sourceQuestion = questions[Math.floor(Math.random() * questions.length)]
-    const shuffledAnswers = shuffleArray(sourceQuestion.answers.map((text, idx) => ({   //Shuffle answer strings 
-        text,
-        isCorrect: idx === 0,   //Default correct answer is first in array part of question
-    })))
-    currentQuestion = {
-        //Package data
-        question: sourceQuestion.question,
-        answers: shuffledAnswers,
-    }
-    document.getElementById('question').textContent = currentQuestion.question || ''
-    resetAnswerButtons()
-    currentQuestion.answers.forEach((answer, answerNum) => {
-        //Update button elements
-        const button = document.getElementById(`answer${answerNum + 1}`)
-        button.textContent = answer.text || ''
-        button.onclick = () => checkAnswer(answerNum)
-    })
-}
-
-function checkAnswer(answerNum){
-    if (!currentQuestion) return
-    //Find user answer
-    const selectedAnswer = currentQuestion.answers[answerNum]
-    if (!selectedAnswer) return
-    for (let i = 1; i <= 4; i++) {
-        document.getElementById(`answer${i}`).disabled = true   //Lock buttons
-        document.getElementById(`answer${i}`).style.cursor = 'not-allowed'
-    }
-    if (selectedAnswer.isCorrect) {
-        document.getElementById(`answer${answerNum + 1}`).style.backgroundColor = 'lightgreen'
-        answerStreak = answerStreak + 1
-        if(answerStreak > highestAnswerStreak){highestAnswerStreak = answerStreak}  //Update stats
-        if(gameQuestions){
-            upgradeQuality += 0.2
-            upgradeQuality = parseFloat(upgradeQuality.toFixed(1))  //Floating point error
-            document.getElementById('answerStreak').textContent = `Upgrade Multiplier: x${upgradeQuality}`
-            document.getElementById('continueButton').style.display = 'inline-block'
-        }
-        //Correct answer
-    }
-    else {
-        document.getElementById(`answer${answerNum + 1}`).style.backgroundColor = 'salmon'
-        const correctAnswerNum = currentQuestion.answers.findIndex(ans => ans.isCorrect)    //Select correct answer and set to green
-        document.getElementById(`answer${correctAnswerNum + 1}`).style.backgroundColor = 'lightgreen'   //Sets correct answer to green
-        if(!gameQuestions){answerStreak = 0}
-        else{
-            document.getElementById('answerStreak').textContent = `Final Upgrade Multiplier: x${upgradeQuality}`
-            document.getElementById('continueGameButton').style.display = 'inline-block'    //Return to game button
-        }
-        //Incorrect answer
-    }
-    if(gameQuestions){
-        document.getElementById('answerStreak').textContent = `Upgrade Multiplier: x${upgradeQuality}`
-    }
-    else{
-        //End quiz and display quit/ continue button
-        document.getElementById('answerStreak').textContent = `Answer Streak: ${answerStreak}`
-        document.getElementById('continueButton').style.display = 'inline-block'
-    }
-}
-
 function updateStats(){
     // Update tracked stats when div is opened
-    document.getElementById('answerStreakStat').textContent = `${highestAnswerStreak}` || ''
     document.getElementById('enemiesDiedStat').textContent = `${highestEnemiesDied}` || ''
 }
 

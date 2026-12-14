@@ -19,16 +19,15 @@
     <body id="body"> 
         <div id="menu">
             <h1 id="bannerText" class="title">
-                <span>B</span><span>R</span><span>I</span><span>C</span><span>K</span><span>L</span><span>E</span><span>T</span>
+                <span>K</span><span>A</span><span>B</span><span>A</span><span>N</span><span>G</span><span>.live</span>
             </h1>
             <h3>By Barnaby Ranger</h3>
-            <h2>New Kaplay v4000 engine!</h2>
+            <h2 id="splashText" class="title"><span>New Kaplay v4000 engine!</span></h2>
         	<div class="buttonContainer">
                 <button id="startButton" onclick="upgradeValue=0; websiteGoTo('weaponSelect')">START</button><br>
-                <button id="questionButton" onclick="answerStreak = 0; startQuestion(); document.getElementById('questionBackButton').style.display = 'inline-block'">QUIZ</button><br>
-                <!--<button id="statsButton" onclick="websiteGoTo('stats'); updateStats()">STATS</button><br>-->
-                <button id="statsButton" onclick="websiteGoTo('theHall')">THE HALL</button><br>
+                <button id="theHallButton" onclick="websiteGoTo('theHall')">THE HALL</button><br>
                 <button id="settingsButton" onclick="websiteGoTo('settings')">SETTINGS</button><br>
+                <button id="statsButton" onclick="websiteGoTo('stats'); updateStats()">STATS</button><br>
                 <button id="extrasButton" onclick="websiteGoTo('levelsMenu')">EXTRAS</button><br>
             </div>
         </div>
@@ -50,8 +49,6 @@
 
         <div id="stats" style="display: none">
             <h1>STATS</h1><br>
-            <h2>Highest Answer Streak:</h2>
-            <h2 id="answerStreakStat">Not found</h2><br>
             <h2>Most Enemies Defeated:</h2>
             <h2 id="enemiesDiedStat">Not found</h2><br>
             <br><br>
@@ -98,27 +95,8 @@
             <button onclick="websiteGoTo('menu')" id="backButton">BACK</button><br>
         </div>
 
-        <div id="questions" style="display: none;">
-            <h1>QUESTIONNAIRE</h1><br>
-            <h2 id="answerStreak">Answer Streak #</h2>
-            <h2 id="question"></h2><br>
-            <div id="answerOptions" class="answerGrid">
-                <button id="answer1" onclick="checkAnswer(1)"></button>
-                <button id="answer2" onclick="checkAnswer(2)"></button>
-                <button id="answer3" onclick="checkAnswer(3)"></button>
-                <button id="answer4" onclick="checkAnswer(4)"></button>
-            </div><br><br>
-            <button id="continueButton" onclick="startQuestion()" style="display: none;">Continue</button>
-            <button id="continueGameButton" onclick="document.getElementById('backButton').style.display = 'inline-block'; gameQuestions=false; websiteGoTo('upgrade')" style="display: none;">Continue</button><br><br>
-            <button onclick="websiteGoTo('menu')" id="questionBackButton">BACK</button><br>
-        </div>
-
         <div id="settings" style="display: none;">
             <h1>SETTINGS</h1>
-            <h2>Questions in-game:</h2>
-            <input type="radio" name="questionsInGame" onclick="questionsInGame=false" checked>No
-            <input type="radio" name="questionsInGame" onclick="questionsInGame = true">Yes
-            <br>
             <h2>Dark Mode:</h2>
             <input type="radio" name="darkMode" onclick="document.getElementById('body').style.backgroundColor = rgb(255, 215, 151); document.getElementById('body').style.color = rgb(80, 80, 80); red = 255; green = 215; blue = 151" checked>Off
             <input type="radio" name="darkMode" onclick="document.getElementById('body').style.backgroundColor = 'black'; document.getElementById('body').style.color = 'white'; red = 0; green = 0; blue = 0">On
@@ -131,7 +109,7 @@
             <input type="radio" name="particleEffects" onclick="particleEffects=false">Off
             <input type="radio" name="particleEffects" onclick="particleEffects=true" checked>On
             <br>
-            <h2>Controls</h2>
+            <h2>Controls:</h2>
             <p id="controlStatus">Select a control, then press a key.</p>
             <div id="controlOptions" class="controlsGrid">
                 <button data-control-index="1" selectedButton="false" onclick="beginControlBind('up', 1)">Move up: <span id="control-up">W</span></button>
@@ -141,12 +119,6 @@
                 <button data-control-index="5" selectedButton="false" onclick="beginControlBind('dash', 5)">Dash: <span id="control-dash">Q</span></button>
                 <button data-control-index="6" selectedButton="false" onclick="beginControlBind('reload', 6)">Reload: <span id="control-reload">E</span></button>
             </div>
-            <br>
-            <h2>Change questions:</h3>
-            <textarea id="customQuestions" placeholder="<Format:> 
-Question1,CorrectAnswer,Answer,Answer,Answer
-Question2,CorrectAnswer,Answer,Answer,Answer" rows="18" cols="45"></textarea><br>
-            <button onclick="if(document.getElementById('customQuestions').value != ''){questions = changeQuestions()}">Use Custom Questions</button>
             <br>
             <br>
             <button onclick="websiteGoTo('menu')" id="backButton">BACK</button>
