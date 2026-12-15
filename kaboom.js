@@ -193,7 +193,7 @@ if(pixelate){
     let enemiesDied = 0
     upgradeText = "error"
     upgradesToApply = []
-    upgradeQuality = 1
+    let upgradeQuality = 1
     let isPaused = false
     let mouseDown = false
     coins = 0
@@ -571,6 +571,7 @@ if(pixelate){
             shake(damage)
             spawnParticles(player.pos, blasterSprite.angle, playerHitEffect)
             spawnText(player.pos, `-${damage}`, rgb(255, 0, 0))
+            upgradeQuality = 1
             player.use(color(rgb(255, 0, 0)))
             wait(0.1, () => {
                 player.use(color(rgb(255, 255, 255)))
@@ -1262,7 +1263,7 @@ let lenva = {
         let enemyDamage = Math.floor(2*difficulty)
         let coinsDropped = Math.ceil(0.5*difficulty)
 
-        //Override values
+        //Special enemies
         if(Math.random() < 0.25 && !allShooters || allChargers){
             enemySprite = "bag"
             enemyType = "charger"
@@ -1286,6 +1287,8 @@ let lenva = {
             enemyHealth *= 0.5
             maxAttackCooldown = 2
         }
+            //enemySprite = "gigagantrum"
+            //enemyType = "wanderer"
 
         const enemy = add([
             sprite(`${enemySprite}`),
@@ -1308,9 +1311,20 @@ let lenva = {
             for(let i=0; i<enemy.coinsDropped; i++){spawnCoin(enemy.pos)}
             destroy(enemy)
             enemiesDied++
+            upgradeQualityBoost()
             if(enemiesDied > highestEnemiesDied){highestEnemiesDied = enemiesDied}  //Update stats if new highscore
         })
         return enemy
+    }
+
+    function upgradeQualityBoost(){
+        let originalUpgradeQuality = upgradeQuality
+        upgradeQuality += 0.05
+        upgradeQuality.toFixed(2)
+        //if(upgradeQuality >= 1.5 && originalUpgradeQuality < 1.5){spawnText(player.pos, ``)}
+        //else if(upgradeQuality >= 1.2 && originalUpgradeQuality < 1.2){spawnText(player.pos, ``)}
+        //else if(upgradeQuality > 1 && originalUpgradeQuality == 1){spawnText(player.pos, `One dead`)}
+
     }
 
     function endRound(){
@@ -1327,6 +1341,7 @@ let lenva = {
         destroyAll("spawnMarker")
         destroyAll("mushroom")
         destroyAll("particle")
+        document.getElementById("upgradeQuality").textContent = `Upgrade Quality: ${upgradeQuality.toFixed(2)}x`
         document.getElementById('upgradePrice').textContent = `Upgrade will cost ${upgradesPurchased*upgradeCostIncrease} coins`
         document.getElementById("coinsCount").textContent = `Coins: ${Math.floor(coins).toFixed(0)}`
         resetInputs()   //Avoid sticky key behaviour
@@ -1378,6 +1393,7 @@ let lenva = {
             coinsLabel.text = `Coins: ${coins}`
             controlsLabel.text = ``
             upgrade()
+            upgradeQuality = 1
 
             //Heal if missing hp
             if(player.hp != player.maxHealth){
@@ -1499,7 +1515,6 @@ let lenva = {
         let bossName = "big boss placeholder name"
         //Mandatory boss fight every x rounds
         if(round % 3 == 0){
-        //if(true){
             boss = choose(bosses)
             isRoundSpecial = true
             roundLabel.opacity = 0
@@ -1595,14 +1610,13 @@ let lenva = {
                 }
                 else if(enemy.enemyType === "wanderer"){
                     //Wander in random dir then change dir
-                    let randomPosition = (rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100))
-                    direction = randomPosition.pos.sub(enemy.pos).unit()
-                    const distance = enemy.pos.dist(player.pos)
-                    if(distance > 360){enemy.move(direction.scale(enemy.speed))}    //Move to player
-                    else if(distance < 240){enemy.move(direction.scale(-enemy.speed))}  //Move away from player
-                    if(enemy.attackCooldown <= 0){  //If cooldown over then shoot
-                        enemy.attackCooldown = enemy.maxAttackCooldown
+                    if(enemy.chargeTimer <= 0){ //If cooldown over then start new charge
+                        let randomPosition = (rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100))
+                        enemy.chargeDirection = randomPosition.pos.sub(enemy.pos).unit()
+                        enemy.chargeTimer = 1.5
                     }
+                    enemy.move(enemy.chargeDirection.scale(enemy.speed))
+                    enemy.chargeTimer -= dt()
                 }
                 else enemy.move(direction.scale(enemy.speed))
 

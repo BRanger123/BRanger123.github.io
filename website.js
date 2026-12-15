@@ -16,7 +16,6 @@ let beamBlasterGlobal
 
 //Upgrade variables
 let upgradesToApply = []
-let upgradeQuality = 1
 let selectedUpgradeString
 let selectedUpgradeNum
 let upgradesPurchased = 0
