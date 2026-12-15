@@ -62,6 +62,7 @@ loadSprite("marroc", "marroc.png")
 loadSprite("lenva", "lenva.png")
 loadSprite("zombean", "zombean.png")
 loadSprite("ghostiny", "ghostiny.png")
+loadSprite("moneyBag", "moneyBag.png")
 loadSprite("egg", "egg.png")
 loadSprite("eggCracked", "eggCracked.png")
 loadSprite("coin", "coin.png")
@@ -1260,7 +1261,7 @@ let lenva = {
         let enemyType = "chaser"
         let randColor = rgb(Math.random() * 255 + 100, Math.random() * 100 + 100, Math.random() * 100 + 100)
         let maxAttackCooldown = 2
-        let enemyDamage = Math.floor(2*difficulty)
+        let enemyDamage = Math.round(2*difficulty)
         let coinsDropped = Math.ceil(0.5*difficulty)
 
         //Special enemies
@@ -1280,15 +1281,28 @@ let lenva = {
             maxAttackCooldown = 3
             enemyDamage *= 2
         }
-        else if(Math.random() < 0.25){
+        else if(Math.random() < 0.17){
             enemySprite = "ghostiny"
             enemyType = "chaser"
             enemySpeed *= 1.5
             enemyHealth *= 0.5
             maxAttackCooldown = 2
         }
-            //enemySprite = "gigagantrum"
-            //enemyType = "wanderer"
+        else if(Math.random() < 0.20){
+            enemySprite = "gigagantrum"
+            enemyType = "tracker"
+            enemySpeed *= 1.5
+            enemyHealth *= 2.5
+            enemyDamage *= 2.5
+            coinsDropped *= 1.5
+        }
+        else if(Math.random() < 0.05){
+            enemySprite = "moneyBag"
+            enemyType = "wanderer"
+            enemySpeed *= 2
+            enemyHealth *= 0.7
+            coinsDropped *= 5
+        }
 
         const enemy = add([
             sprite(`${enemySprite}`),
@@ -1308,7 +1322,7 @@ let lenva = {
         enemy.on("death", () => {
             addKaboom(enemy.pos)
             shake(8)
-            for(let i=0; i<enemy.coinsDropped; i++){spawnCoin(enemy.pos)}
+            for(let i=0; i<Math.round(enemy.coinsDropped); i++){spawnCoin(enemy.pos)}
             destroy(enemy)
             enemiesDied++
             upgradeQualityBoost()
@@ -1481,6 +1495,9 @@ let lenva = {
     let allChargers = false
     let allShooters = false
 
+    //Maybe add this
+    let allTrackers = false
+
     //Make functions for each special condition
     function doubleCoinsRound(){roundLabel.color = rgb(255, 191, 0); specialRoundLabel.text = `Double Coins!`; doubleCoins = true}
     function doubleHealRound(){roundLabel.color = rgb(89, 255, 0); specialRoundLabel.text = `Double Healing!`; doubleHeal = true}
@@ -1568,18 +1585,12 @@ let lenva = {
                 continue
             }
             if(!isPaused){
-                //Move enemy either to player with charge, by speed or away if too close
+                //Enemy movement logic based on type
                 let direction = player.pos.sub(enemy.pos).unit()
 
-                /*Bosses track when far from player
-                if(enemy.isBoss && enemy.pos.dist(player.pos) > 200){
+                if(enemy.enemyType === "tracker" && enemy.pos.dist(player.pos) > 150){
                     direction = playerPredictedPos.sub(enemy.pos).unit()
-                    if(enemy.attackCooldown <= 0){  //If cooldown over then shoot
-                        enemyFire(enemy, direction, 5)
-                        pullPlayer(enemy, 300)
-                        enemy.attackCooldown = enemy.maxAttackCooldown
-                    }
-                }*/
+                }
                 if(enemy.enemyType === "charger"){
                     if(enemy.chargeTimer <= 0){ //If cooldown over then start new charge
                         enemy.chargeDirection = direction
@@ -1610,16 +1621,17 @@ let lenva = {
                 }
                 else if(enemy.enemyType === "wanderer"){
                     //Wander in random dir then change dir
-                    let randomPosition = (rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100))
-                    direction = randomPosition.pos.sub(enemy.pos).unit()
-                    const distance = enemy.pos.dist(player.pos)
-                    if(distance > 360){enemy.move(direction.scale(enemy.speed))}    //Move to player
-                    else if(distance < 240){enemy.move(direction.scale(-enemy.speed))}  //Move away from player
-                    if(enemy.attackCooldown <= 0){  //If cooldown over then shoot
-                        enemy.attackCooldown = enemy.maxAttackCooldown
+                    if(enemy.chargeTimer <= 0){ //If cooldown over then start new charge
+                        let randomPosition = pos(rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100))
+                        enemy.chargeDirection = randomPosition.pos.sub(enemy.pos).unit()
+                        enemy.chargeTimer = 1.5
                     }
+                    enemy.move(enemy.chargeDirection.scale(enemy.speed))
+                    enemy.chargeTimer -= dt()
                 }
-                else enemy.move(direction.scale(enemy.speed))
+                else{
+                    enemy.move(direction.scale(enemy.speed))
+                }
 
                 //Flip enemies if facing wrong direction
                 let facingLeft = direction.x < 0
