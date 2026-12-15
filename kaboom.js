@@ -577,22 +577,6 @@ if(pixelate){
             wait(0.1, () => {
                 player.use(color(rgb(255, 255, 255)))
             })
-            let heightVal = player.heigth
-            tween(
-                player.height,
-                50,
-                0.1,
-                (val) => player.height = val,
-                easings.easeOutBack
-            ).then(() => {
-                tween(
-                    player.height,
-                    heightVal,
-                    0.1,
-                    (val) => player.height = val,
-                    easings.easeInQuad
-                )
-            })
         }
     }
 
