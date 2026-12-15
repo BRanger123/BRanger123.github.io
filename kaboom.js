@@ -1610,13 +1610,14 @@ let lenva = {
                 }
                 else if(enemy.enemyType === "wanderer"){
                     //Wander in random dir then change dir
-                    if(enemy.chargeTimer <= 0){ //If cooldown over then start new charge
-                        let randomPosition = (rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100))
-                        enemy.chargeDirection = randomPosition.pos.sub(enemy.pos).unit()
-                        enemy.chargeTimer = 1.5
+                    let randomPosition = (rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100))
+                    direction = randomPosition.pos.sub(enemy.pos).unit()
+                    const distance = enemy.pos.dist(player.pos)
+                    if(distance > 360){enemy.move(direction.scale(enemy.speed))}    //Move to player
+                    else if(distance < 240){enemy.move(direction.scale(-enemy.speed))}  //Move away from player
+                    if(enemy.attackCooldown <= 0){  //If cooldown over then shoot
+                        enemy.attackCooldown = enemy.maxAttackCooldown
                     }
-                    enemy.move(enemy.chargeDirection.scale(enemy.speed))
-                    enemy.chargeTimer -= dt()
                 }
                 else enemy.move(direction.scale(enemy.speed))
 
