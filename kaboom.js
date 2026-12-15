@@ -582,10 +582,10 @@ if(pixelate){
 
     function healPlayer(healValue){
         if(doubleHeal){healValue *= 2}
-        if(player.hp == player.maxHealth){return} //Return if full health
-        if(player.maxHealth - player.hp < healValue){     //If heal > hp missing
-            spawnText(player.pos, `+${player.maxHealth - player.hp}`, rgb(0, 255, 0))
-            player.hp += (player.maxHealth - player.hp) //Then heal missing hp, not more
+        if(player.hp == player.maxHP){return} //Return if full health
+        if(player.maxHP - player.hp < healValue){     //If heal > hp missing
+            spawnText(player.pos, `+${player.maxHP - player.hp}`, rgb(0, 255, 0))
+            player.hp += (player.maxHP - player.hp) //Then heal missing hp, not more
         }
         else{
             spawnText(player.pos, `+${healValue}`, rgb(0, 255, 0))
@@ -660,7 +660,7 @@ if(pixelate){
         "player",   //For collision detection
         "object",
         //For easy OOP traits/ trackers below
-        { speed: 400, recoil: vec2(0, 0), momentum: vec2(0,0), maxHealth: 100, cooldown: 0, dodge: 0, regenValue: 0, armor: 0, passiveCoin: 0 },
+        { speed: 400, recoil: vec2(0, 0), momentum: vec2(0,0), cooldown: 0, dodge: 0, regenValue: 0, armor: 0, passiveCoin: 0 },
     ])
     
     let playerAnimation = "idle"
@@ -686,7 +686,7 @@ if(pixelate){
     })
 
     player.onCollide("mushroom", (mushroom) => {
-        if(player.hp >= player.maxHealth){    //If player not missing health
+        if(player.hp >= player.maxHP){    //If player not missing health
             spawnText(player.pos, "+0", rgb(0, 255, 0))
             player.use(color(rgb(0, 255, 0)))
             wait(0.2, () => {
@@ -1410,11 +1410,14 @@ let lenva = {
             upgradeQuality = 1
 
             //Heal if missing hp
-            if(player.hp != player.maxHealth){
-                healPlayer(player.maxHealth - player.hp)
-                //player.hp += (player.maxHealth - player.hp)
+            //if(player.hp != player.maxHP){
+                //healPlayer(player.maxHP - player.hp)
+                
+                //player.hp += (player.maxHP - player.hp)
                 //healthLabel.text = `Health: ${Math.floor(player.hp)}` //Update health label
-            }
+            //}
+            player.hp = player.maxHP
+            healthLabel.text = `Health: ${Math.round(player.hp)}` //Update health label
 
             let nextWaveTime = 5
             const clock = add([timer()])
@@ -1446,7 +1449,8 @@ let lenva = {
                 if(nextUpgrade==5){gadgetGlobal.lifeSteal += 1 * upgradeQuality}
                 if(nextUpgrade==6){gadgetGlobal.critChance += 0.07*upgradeQuality}
                 if(nextUpgrade==7){player.dodge += 10*upgradeQuality}
-                if(nextUpgrade==8){player.maxHealth += Math.floor(player.maxHealth*0.25*upgradeQuality)}
+                if(nextUpgrade==8){player.maxHP += Math.round(player.maxHP*0.25*upgradeQuality)}
+                spawnText(player.pos, `${player.maxHP}`)
                 if(nextUpgrade==9){player.regenValue += Math.floor(5*upgradeQuality)}
                 if(nextUpgrade==10){player.armor += Math.floor(10*upgradeQuality)}
                 if(nextUpgrade==11){player.passiveCoin += Math.floor(5*upgradeQuality)}
@@ -1566,7 +1570,7 @@ let lenva = {
                     if(boss !== false){bossHealthText.text = `${bossName}: ${roundTimer}s`}
                     else{roundLabel.text = `Round ${round}: ${roundTimer}s`}
                     //Regen health
-                    if(player.hp < player.maxHealth && roundTimer % 2 == 0 && player.regenValue > 0){healPlayer(player.regenValue)}
+                    if(player.hp < player.maxHP && roundTimer % 2 == 0 && player.regenValue > 0){healPlayer(player.regenValue)}
                     roundTimer--
                     if(roundTimer <= -1){   //If clock done
                         destroy(roundClock)
