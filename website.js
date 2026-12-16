@@ -28,6 +28,7 @@ let pixelate = false
 let particleEffects = true
 let bindingTarget = null
 let controlBindings = { up: 'w', left: 'a', down: 's', right: 'd', dash: 'q', reload: 'e' }     //Easier to change bindings this way
+let devMode = false
 
 //Colors
 let red = 255
@@ -220,3 +221,12 @@ slider.oninput = function() {
 
 websiteGoTo('menu')
 document.getElementById("difficultyOutput").textContent = `${diffNames[slider.value-slider.step]}`
+
+input.addEventListener("keypress", function(event){
+    if(event.key === "s"){
+        event.preventDefault()
+        if(currentDivId == "menu"){
+            document.getElementById('portal').style.display = 'inline-block'
+        }
+    }
+})

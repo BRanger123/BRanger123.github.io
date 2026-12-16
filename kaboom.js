@@ -867,6 +867,12 @@ scene(1, () => {
         //For easy OOP traits/ trackers below
         { speed: 400, recoil: vec2(0, 0), momentum: vec2(0,0), cooldown: 0, dodge: 0, regenValue: 0, armor: 0, passiveCoin: 0 },
     ])
+
+    if(devMode){
+        player.maxHP = Infinity
+        player.hp = Infinity
+        debug.inspect = true
+    }
     
     let playerAnimation = "idle"
     let facingLeft = false
