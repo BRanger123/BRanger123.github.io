@@ -51,39 +51,49 @@ loadSprite("piskel", "piskel.png", {
 })
 
 //Load sprite textures
-loadSprite("ghosty", "ghosty.png")
-loadSprite("gigagantrum", "gigagantrum.png")
+
+//Bosses
 loadSprite("pumpka", "pumpka.png")
 loadSprite("skuller", "skuller.png")
 loadSprite("glady", "glady.png")
 loadSprite("flowy", "flowy.png")
-loadSprite("beantle", "beantle.png")
 loadSprite("marroc", "marroc.png")
 loadSprite("lenva", "lenva.png")
 loadSprite("zombean", "zombean.png")
-loadSprite("ghostiny", "ghostiny.png")
-loadSprite("moneyBag", "moneyBag.png")
+loadBean()
+loadSprite("beantle", "beantle.png")
 loadSprite("egg", "egg.png")
 loadSprite("eggCracked", "eggCracked.png")
-loadSprite("coin", "coin.png")
-loadSprite("blaster", "gun.png")
-loadSprite("dino", "dino.png")
-loadSprite("blast", "blast.png")
-loadSprite("beam", "beam.png")
-loadSprite("cycler", "cycler.png")
+
+//Enemies
+loadSprite("spawnMarker", "spawnMarker.png")
+loadSprite("ghosty", "ghosty.png")
+loadSprite("gigagantrum", "gigagantrum.png")
+loadSprite("ghostiny", "ghostiny.png")
 loadSprite("bag", "bag.png")
+loadSprite("moneyBag", "moneyBag.png")
+loadSprite("dino", "dino.png")
+loadSprite("enemyBullet", "enemyBullet.png")
+
+//Weaponry
+loadSprite("crosshair", "crosshair.png")
+loadSprite("blast", "blast.png")
+loadSprite("blastBullet", "blastBullet.png")
+loadSprite("spark", "spark.png")
+loadSprite("sparkBullet", "sparkBullet.png")
+loadSprite("cycler", "cycler.png")
+loadSprite("cyclerBullet", "cyclerBullet.png")
+loadSprite("charge", "charge.png")
+
+//Miscellaneous
 loadSprite("grass", "spike.png")
 loadSprite("rock", "rock.png")
 loadSprite("mushroom", "mushroom.png")
-loadSprite("spawnMarker", "spawnMarker.png")
-loadSprite("beamBullet", "beamBullet.png")
-loadSprite("sparkBullet", "sparkBullet.png")
-loadSprite("blastBullet", "blastBullet.png")
-loadSprite("cyclerBullet", "cyclerBullet.png")
-loadSprite("enemyBullet", "enemyBullet.png")
-loadSprite("crosshair", "crosshair.png")
+
+//Money
+loadSprite("coin", "coin.png")
 loadSprite("treasure", "treasure.png")
-loadBean()
+
 
 scene("startButton", () => {
     setCursor("default")
@@ -142,6 +152,7 @@ scene(1, () => {
 if(pixelate){
     usePostEffect("pixelate", { "u_resolution": vec2(width(), height()), "u_size": 3 })
 }
+else{usePostEffect("", { })}
 
     //Define map size
     const minX = 0
@@ -209,139 +220,322 @@ if(pixelate){
     let playerPredictedPos
 
     //Code for beam gadget class
-    class BeamGadget{
-        constructor(beamSpeed, beamColor, beamDamage, magSize, beamsFired, spread, recoilForce, reloadTime, isFullAuto = false, fireRate = 100, penetration = 0, critChance){
+    class BeamGadget {
+        constructor(
+            beamSpeed, beamColor, beamDamage, magSize, beamsFired, spread, recoilForce, reloadTime, 
+            isFullAuto = false, fireRate = 100, penetration = 0, critChance = 0,
+            chargeConfig = null // Pass an object here for charge lasers, or leave null for normal guns
+        ) {
             this.beamSpeed = beamSpeed
             this.beamColor = beamColor
             this.beamDamage = beamDamage
             this.magSize = magSize
-            this.ammoInMag = magSize  //Current charge in magazine
-            this.reloadTime = reloadTime  //Seconds to reload the weapon
+            this.ammoInMag = magSize
+            this.reloadTime = reloadTime
             this.isReloading = false
             this.reloadTimer = 0
-            this.beamsFired = beamsFired //So shotguns can use same code, just increase beams fired (pellets?)
+            this.beamsFired = beamsFired
             this.spread = spread
-            this.recoilForce = recoilForce  //Force of recoil that pushes player back
+            this.recoilForce = recoilForce
             this.isFullAuto = isFullAuto
-            this.fireRate = fireRate      //Milliseconds between shots when full auto is enabled
-            this.lastFireTime = 0         //Track time between automatic shots rather than dt()
-            this.penetration = penetration //Number of enemies a beam can pass through before disappearing
+            this.fireRate = fireRate
+            this.lastFireTime = 0
+            this.penetration = penetration
             this.critChance = critChance
             this.lifeSteal = 0
+
+            // Charge Laser Properties
+            this.isChargeWeapon = chargeConfig !== null
+            if (this.isChargeWeapon) {
+                this.minChargeTime = chargeConfig.minChargeTime || 0.7 // Minimum hold time to fire
+                this.maxChargeTime = chargeConfig.maxChargeTime || 2.0 // Time to reach max damage
+                this.maxChargeMult = chargeConfig.maxChargeMult || 2.5 // Damage multiplier at full charge
+                this.laserLength = chargeConfig.laserLength || 1200
+                this.maxLaserWidth = chargeConfig.maxLaserWidth || 28
+            }
+            
+            this.isCharging = false
+            this.chargeTimer = 0
+            this.activeTelegraph = null
         }
-        
-        canFire(){
-            return this.ammoInMag > 0 && !this.isReloading   //Checks gadget has charge and is not reloading
+
+        canFire() {
+            return this.ammoInMag > 0 && !this.isReloading
         }
-        reload(){
-            if(this.isReloading || this.ammoInMag >= this.magSize){
-                return false    //Can't reload while already reloading or already full
+
+        reload() {
+            if (this.isReloading || this.ammoInMag >= this.magSize || this.isCharging) {
+                return false
             }
             this.isReloading = true
             this.reloadTimer = this.reloadTime
             return true
         }
-        updateReload(dt){   //Update internal reload timer
-            if(!this.isReloading){
-                return
-            }
-            this.reloadTimer -= dt  //Decrease reload timer by time passed
-            if(this.reloadTimer <= 0){
+
+        updateReload(dt) {
+            if (!this.isReloading) return
+            this.reloadTimer -= dt
+            if (this.reloadTimer <= 0) {
                 this.isReloading = false
                 this.reloadTimer = 0
                 this.ammoInMag = this.magSize
             }
         }
-        fireWeapon(){
-            if(!this.canFire()){
-                if(this.ammoInMag <= 0){
-                    ammoLabel.text = `Reload (${controlBindings.reload})`
-                }
-                return false  //Cannot fire if no charge in magazine
+
+        // Shared damage, crit, lifesteal, and flash logic for both projectiles and lasers
+        applyDamageToEnemy(enemy, baseDamage, hitAngle) {
+            let finalDamage = baseDamage
+
+            if (this.critChance > 1) { // Special crit
+                finalDamage = baseDamage * 2 * this.critChance
+                if (this.lifeSteal > 0) healPlayer(this.lifeSteal * 2)
+                else enemy.hp -= finalDamage
+                spawnParticles(enemy.pos, 0, superCriticalHitEffect)
+                spawnText(enemy.pos, finalDamage.toFixed(0), rgb(0, 255, 242))
+            } 
+            else if (Math.random() <= this.critChance) { // Normal crit
+                finalDamage = baseDamage * 2
+                if (this.lifeSteal > 0) healPlayer(this.lifeSteal * 2)
+                enemy.hp -= finalDamage
+                spawnParticles(enemy.pos, 0, criticalHitEffect)
+                spawnText(enemy.pos, finalDamage.toFixed(0), rgb(255, 255, 0))
+            } 
+            else { // Normal hit
+                if (this.lifeSteal > 0) healPlayer(this.lifeSteal)
+                enemy.hp -= finalDamage
+                spawnParticles(enemy.pos, 0, hitEffect)
+                spawnText(enemy.pos, finalDamage.toFixed(0))
             }
-            if(this.isFullAuto){
-                const now = Date.now()
-                if(now - this.lastFireTime < this.fireRate){    //If enough time has passed: fire
-                    return false
-                }
-                this.lastFireTime = now
+
+            enemy.use(color(rgb(255, 0, 0)))
+            if (enemy.has("boss")) {
+                bossHealthBar.color = rgb(255, 255, 255)
+                spawnParticles(enemy.pos, hitAngle, bossHitEffect)
             }
-            shake(0.004*(this.recoilForce))
-            const baseDir = toWorld(mousePos()).sub(player.pos).unit()  //toWorld() lets func work outside initial map boundaries for camera code
-            const damage = this.beamDamage
-            
-            //Apply recoil
-            const recoilDir = baseDir.scale(-this.recoilForce)  //Opposite to beam fire direction
-            player.recoil = player.recoil.add(recoilDir)
-        
-            for(let i = 0; i < this.beamsFired; i++){
-                let angle
-                if(this.beamsFired != 1){angle = baseDir.angle() + (i*(this.spread/this.beamsFired))-(this.spread/2)}   //Equal spread for shotguns
-                else{angle = baseDir.angle() + rand(-this.spread, this.spread)} //Use spread as max possible random angle deviation
-                const direction = Vec2.fromAngle(angle)
-                const beam = add([
-                    pos(player.pos.add(direction.scale(blasterSprite.width))),  //Leave weapon barrel
-                    sprite(`${beamSprite}`),
-                    scale(0.6),
-                    rotate(angle),
-                    //New kaplay engine collision requires isSensor
-                    area({ isSensor: true }),
-                    anchor("center"),
-                    "beam",   //For collision detection
-                    "object",
-                    { speed: this.beamSpeed, dir: direction, penetration: this.penetration },
-                    offscreen({ destroy: true, distance: 1000 }),   //Save processing power
-                ])
-                beam.onUpdate(() => {
-                    //Moves in dir by speed every frame
-                    if(!isPaused){beam.move(beam.dir.scale(this.beamSpeed))}
-                })
-                let trailEffect = loop(0.16, () => {
-                    //Beam trail particles
-                    if(!beam.exists()){trailEffect.cancel();return}
-                    else{spawnParticles(beam.pos, beam.angle+180, beamTrailEffect)}
-                })
-                beam.onCollide("enemy", (enemy) => {
-                    if(this.critChance > 1){    //Special crit
-                        if(this.lifeSteal > 0){healPlayer(this.lifeSteal*2)}
-                        else{enemy.hp -= (damage*2*this.critChance)}
-                        spawnParticles(enemy.pos, 0, superCriticalHitEffect)
-                        spawnText(enemy.pos, (damage*2*this.critChance).toFixed(0), rgb(0, 255, 242))
-                        if(beam.penetration > 0){beam.penetration--}
-                        else{beam.destroy()}
-                    }
-                    else if(Math.random() <= this.critChance){       //Crit
-                        if(this.lifeSteal > 0){healPlayer(this.lifeSteal*2)}
-                        enemy.hp -= (damage*2)
-                        spawnParticles(enemy.pos, 0, criticalHitEffect)
-                        spawnText(enemy.pos, (damage*2).toFixed(0), rgb(255, 255, 0))
-                        if(beam.penetration > 0){beam.penetration--}
-                        else{beam.destroy()}
-                    }
-                    else{   //Normal hit
-                        if(this.lifeSteal > 0){healPlayer(this.lifeSteal)}
-                        spawnParticles(enemy.pos, 0, hitEffect)
-                        spawnText(enemy.pos, damage.toFixed(0))
-                        enemy.hp -= (damage)
-                        if(beam.penetration > 0){beam.penetration--}
-                        else{beam.destroy()}
-                    }
-                    enemy.use(color(rgb(255, 0, 0)))
-                    if(enemy.has("boss")){
-                        bossHealthBar.color = rgb(255, 255, 255)
-                        spawnParticles(enemy.pos, beam.angle, bossHitEffect)
-                    }
-                    wait(0.1, () => {
-                        //Bosses dont have colorRGB attribute
-                        enemy.use(color(enemy.colorRGB || rgb(255, 255, 255)))
-                        bossHealthBar.color = rgb(255, 0, 0)
-                    })
-                })
-            }
-            spawnParticles(player.pos.add(Vec2.fromAngle(baseDir.angle()).scale(blasterSprite.width)), blasterSprite.angle, muzzelEffect)
-            this.ammoInMag--    //Decrease charge count in magazine
-            return true //Success
+            wait(0.1, () => {
+                if (!enemy.exists()) return
+                enemy.use(color(enemy.colorRGB || rgb(255, 255, 255)))
+                if (enemy.has("boss")) bossHealthBar.color = rgb(255, 0, 0)
+            })
         }
+
+    startCharge() {
+        if (!this.isChargeWeapon || !this.canFire() || this.isCharging) {
+            if (this.ammoInMag <= 0) {
+                ammoLabel.text = `Reload (${controlBindings.reload})`
+            }
+            return
+        }
+
+        this.isCharging = true
+        this.chargeTimer = 0
+
+        const baseDir = toWorld(mousePos()).sub(player.pos).unit()
+        
+        // Create the telegraph beam anchored to the weapon barrel
+        const telegraph = add([
+            rect(this.laserLength, 4),
+            pos(player.pos.add(baseDir.scale(blasterSprite.width))),
+            anchor("left"),
+            rotate(baseDir.angle()),
+            color(this.beamColor || rgb(255, 50, 50)),
+            opacity(0.35),
+            z(10),
+            { flashTimer: 0 }
+        ])
+
+        telegraph.onUpdate(() => {
+            if (isPaused) return
+            
+            // Track player position and aim
+            const aimDir = toWorld(mousePos()).sub(player.pos).unit()
+            telegraph.pos = player.pos.add(aimDir.scale(blasterSprite.width))
+            telegraph.angle = aimDir.angle()
+
+            // Calculate charge progress (0.0 to 1.0)
+            const chargeRatio = Math.min(this.chargeTimer / this.maxChargeTime, 1)
+            
+            // Widen telegraph beam as it charges up
+            telegraph.height = 4 + (chargeRatio * 10)
+
+            // Once minimum threshold is reached, flash rapidly to signal it's ready to fire
+            if (this.chargeTimer >= this.minChargeTime) {
+                telegraph.flashTimer += dt()
+                // Flash faster the closer it gets to max overcharge
+                const flashSpeed = 25 + (chargeRatio * 35) 
+                if (Math.sin(telegraph.flashTimer * flashSpeed) > 0) {
+                    telegraph.color = rgb(255, 255, 255)
+                    telegraph.opacity = 0.85
+                } else {
+                    telegraph.color = this.beamColor || rgb(255, 50, 50)
+                    telegraph.opacity = 0.45
+                }
+            }
+        })
+
+        this.activeTelegraph = telegraph
+    }
+
+    updateCharge(dt) {
+        if (!this.isCharging) return
+        this.chargeTimer = Math.min(this.chargeTimer + dt, this.maxChargeTime)
+    }
+
+    releaseCharge() {
+        if (!this.isCharging) return false
+
+        const heldTime = this.chargeTimer
+        this.isCharging = false
+        this.chargeTimer = 0
+
+        if (this.activeTelegraph && this.activeTelegraph.exists()) {
+            destroy(this.activeTelegraph)
+            this.activeTelegraph = null
+        }
+
+        // Cancel shot if released before minimum charge time
+        if (heldTime < this.minChargeTime) {
+            return false 
+        }
+
+        // Calculate extra damage based on how long it was held past minChargeTime
+        const extraTime = Math.max(0, heldTime - this.minChargeTime)
+        const extraWindow = Math.max(0.01, this.maxChargeTime - this.minChargeTime)
+        const chargeProgress = Math.min(extraTime / extraWindow, 1) // 0 at min charge, 1 at max charge
+        
+        const damageMultiplier = 1 + chargeProgress * (this.maxChargeMult - 1)
+        const finalDamage = this.beamDamage * damageMultiplier
+
+        this.fireLaserBlast(finalDamage, chargeProgress)
+        return true
+    }
+
+    fireLaserBlast(finalDamage, chargeProgress) {
+        const baseDir = toWorld(mousePos()).sub(player.pos).unit()
+        const angle = baseDir.angle()
+
+        // Scale recoil and screen shake with charge level
+        const scaledRecoil = this.recoilForce * (1 + chargeProgress * 0.5)
+        shake(0.004 * scaledRecoil)
+        player.recoil = player.recoil.add(baseDir.scale(-scaledRecoil))
+
+        // Scale beam thickness with charge level
+        const blastWidth = this.maxLaserWidth * (0.6 + 0.4 * chargeProgress)
+
+        const laser = add([
+            rect(this.laserLength, blastWidth),
+            pos(player.pos.add(baseDir.scale(blasterSprite.width))),
+            anchor("left"),
+            rotate(angle),
+            color(255, 255, 255),
+            opacity(1),
+            area({ isSensor: true }),
+            z(10),
+            { hitEnemies: new Set() } // Prevents hitting the same enemy every frame while shrinking
+        ])
+
+        // Check collision with enemies (pierces everything in the line)
+        laser.onCollide("enemy", (enemy) => {
+            if (!laser.hitEnemies.has(enemy.id)) {
+                laser.hitEnemies.add(enemy.id)
+                this.applyDamageToEnemy(enemy, finalDamage, angle)
+            }
+        })
+
+        // Expand slightly on impact, then shrink away
+        tween(
+            laser.height,
+            blastWidth * 1.25,
+            0.08,
+            (val) => laser.height = val,
+            easings.easeOutBack
+        ).then(() => {
+            tween(
+                laser.height,
+                0,
+                0.25,
+                (val) => laser.height = val,
+                easings.easeInQuad
+            ).then(() => {
+                destroy(laser)
+            })
+        })
+
+        spawnParticles(player.pos.add(baseDir.scale(blasterSprite.width)), blasterSprite.angle, muzzelEffect)
+        this.ammoInMag--
+    }
+
+    fireWeapon() {
+        // Redirect to charging if this is a charge weapon
+        if (this.isChargeWeapon) {
+            if (!this.isCharging) this.startCharge()
+            return false 
+        }
+
+        if (!this.canFire()) {
+            if (this.ammoInMag <= 0) {
+                ammoLabel.text = `Reload (${controlBindings.reload})`
+            }
+            return false
+        }
+        if (this.isFullAuto) {
+            const now = Date.now()
+            if (now - this.lastFireTime < this.fireRate) {
+                return false
+            }
+            this.lastFireTime = now
+        }
+        
+        shake(0.004 * this.recoilForce)
+        const baseDir = toWorld(mousePos()).sub(player.pos).unit()
+        const damage = this.beamDamage
+
+        const recoilDir = baseDir.scale(-this.recoilForce)
+        player.recoil = player.recoil.add(recoilDir)
+
+        for (let i = 0; i < this.beamsFired; i++) {
+            let angle
+            if (this.beamsFired != 1) {
+                angle = baseDir.angle() + (i * (this.spread / this.beamsFired)) - (this.spread / 2)
+            } else {
+                angle = baseDir.angle() + rand(-this.spread, this.spread)
+            }
+            
+            const direction = Vec2.fromAngle(angle)
+            const beam = add([
+                pos(player.pos.add(direction.scale(blasterSprite.width))),
+                sprite(`${beamSprite}`),
+                scale(0.6),
+                rotate(angle),
+                area({ isSensor: true }),
+                anchor("center"),
+                "beam",
+                "object",
+                { speed: this.beamSpeed, dir: direction, penetration: this.penetration },
+                offscreen({ destroy: true, distance: 1000 }),
+            ])
+
+            beam.onUpdate(() => {
+                if (!isPaused) beam.move(beam.dir.scale(this.beamSpeed))
+            })
+
+            let trailEffect = loop(0.16, () => {
+                if (!beam.exists()) { trailEffect.cancel(); return }
+                else { spawnParticles(beam.pos, beam.angle + 180, beamTrailEffect) }
+            })
+
+            beam.onCollide("enemy", (enemy) => {
+                this.applyDamageToEnemy(enemy, damage, beam.angle)
+                if (beam.penetration > 0) { beam.penetration-- }
+                else { beam.destroy() }
+            })
+        }
+
+        spawnParticles(player.pos.add(Vec2.fromAngle(baseDir.angle()).scale(blasterSprite.width)), blasterSprite.angle, muzzelEffect)
+        this.ammoInMag--
+        return true
+    }
+
     }
 
     //Particle effect presets, should lower counts in future for performance
@@ -698,7 +892,7 @@ if(pixelate){
     })
 
     const blasterSprite = add([
-        sprite("blaster"),
+        sprite("spark"),
         pos(player.pos),
         anchor("left"),   //Close to player
         body(),
@@ -716,17 +910,25 @@ if(pixelate){
 
     //Constructor below
     //beamSpeed, beamColor, beamDamage, magSize, beamsFired, spread, recoilForce, reloadTime, isFullAuto = false, fireRate = 100, penetration = 0, critChance
-    let sparkBlaster = new BeamGadget(1000, rgb(0, 0, 0), 55, 6, 1, 3, 1000, 1, false, 200, 0, 0.5)
+    let sparkBlaster = new BeamGadget(1000, rgb(0, 0, 0), 55, 6, 1, 3, 1000, 1, false, 200, 1, 0.5)
     sparkBlasterGlobal = sparkBlaster
-    let blastBlaster = new BeamGadget(700, rgb(0, 0, 0), 20, 2, 8, 15, 4000, 1.5, false, 100, 1, 0)
+    let blastBlaster = new BeamGadget(700, rgb(0, 0, 0), 20, 2, 8, 15, 4000, 1.5, false, 100, 0, 0)
     blastBlasterGlobal = blastBlaster
     let cyclerBlaster = new BeamGadget(800, rgb(0, 0, 0), 10, 30, 1, 5, 1000, 2, true, 70, 4, 0.3)
     cyclerBlasterGlobal = cyclerBlaster
-    let beamBlaster = new BeamGadget(2000, rgb(0, 0, 0), 150, 5, 1, 0, 5000, 2.5, false, 200, 2, 0.2)
-    beamBlasterGlobal = beamBlaster
+    const chargeBlaster = new BeamGadget(0, rgb(255, 50, 50), 40, 5, 1, 0, 180, 2.0, false, 0,99, 0.15, 
+        {
+            minChargeTime: 0.7,
+            maxChargeTime: 2.0,
+            maxChargeMult: 2.5, // 2.5x dmg at full charge
+            laserLength: 1200,
+            maxLaserWidth: 28
+        }
+    )
+    chargeBlasterGlobal = chargeBlaster
 
     //Fit sprites indivisually since they are different sizes
-    const selectedGadgetName = selectedGadget || "Spark"
+    const selectedGadgetName = selectedGadget
     if(selectedGadgetName=="Blast"){
         gadgetGlobal = blastBlasterGlobal
         blasterSprite.use(sprite("blast"))
@@ -744,13 +946,13 @@ if(pixelate){
         beamTrailEffect.count = 1
         beamTrailEffect.colors = [rgb(150, 234, 255), rgb(40, 133, 255), rgb(20, 59, 255)]
     }
-    if(selectedGadgetName=="Beam"){
-        gadgetGlobal = beamBlasterGlobal
-        blasterSprite.use(sprite("beam"))
+    if(selectedGadgetName=="Charge"){
+        gadgetGlobal = chargeBlaster
+        blasterSprite.use(sprite("charge"))
         blasterSprite.use(scale(1.6))
         blasterSprite.use(anchor("center"))
         muzzelEffect.count *= 3
-        muzzelEffect.colors = [rgb(51, 51, 51), rgb(255, 244, 40), rgb(94, 74, 8)]
+        muzzelEffect.colors = [rgb(255, 0, 0), rgb(213, 15, 15), rgb(200, 200, 200)]
         muzzelEffect.minSpeed -= 100
         muzzelEffect.maxSpeed += 200
         beamTrailEffect.count = 1
@@ -1730,7 +1932,7 @@ let lenva = {
     })
 
     onMouseDown("left", () => {
-        if(isPaused || !gadgetGlobal.isFullAuto){
+        if(isPaused || (!gadgetGlobal.isFullAuto && !gadgetGlobal.isChargeWeapon)){
             return
         }
         mouseDown = true
@@ -1811,6 +2013,46 @@ let lenva = {
             }
         }
     })
+
+
+
+
+
+
+
+onUpdate(() => {
+    if (isPaused) return
+
+    if (mouseDown) {
+        if (gadgetGlobal.isChargeWeapon) {
+            // Start charging on initial press, then tick the charge timer while held
+            if (!gadgetGlobal.isCharging) {
+                gadgetGlobal.startCharge()
+            }
+            else{
+                gadgetGlobal.updateCharge(dt())
+                spawnText
+            }
+            controlsLabel.text = ``
+        } 
+        else if (gadgetGlobal.isFullAuto) {
+            if (gadgetGlobal.fireWeapon()) {
+                ammoLabel.text = `${gadgetGlobal.ammoInMag}/${gadgetGlobal.magSize}`
+            }
+            controlsLabel.text = ``
+        }
+    }
+})
+
+// Release mouse button to fire the charged laser
+onMouseRelease("left", () => {
+    if (isPaused) return
+    if (gadgetGlobal.isChargeWeapon && gadgetGlobal.isCharging) {
+        if (gadgetGlobal.releaseCharge()) {
+            ammoLabel.text = `${gadgetGlobal.ammoInMag}/${gadgetGlobal.magSize}`
+        }
+    }
+})
     onKeyPress(controlBindings.reload, () => {
         if(gadgetGlobal.reload()){ //If successful
             ammoLabel.text = `${gadgetGlobal.reloadTimer.toFixed(1)}s`
@@ -1871,7 +2113,6 @@ let lenva = {
         deathScreenShown = true
         isPaused = true
         roundComplete = true
-        gameQuestions = false
 
         setCursor("default")
 
@@ -1981,7 +2222,6 @@ let lenva = {
 })
 
 scene("deathScreen", (result) => {
-    gameQuestions = false
     let red = 255
     let green = 255
     let blue = 255

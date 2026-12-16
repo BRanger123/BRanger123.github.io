@@ -12,7 +12,7 @@ let selectedGadget = ""
 let blastBlasterGlobal
 let sparkBlasterGlobal
 let cyclerBlasterGlobal
-let beamBlasterGlobal
+let chargeBlasterGlobal
 
 //Upgrade variables
 let upgradesToApply = []
@@ -174,7 +174,7 @@ function selectGadget(gearName, buttonId){
     const info = {
         Blast: 'High spread buckshot blaster.',
         Cycler: 'Fully automatic with a large ammo pool.',
-        Beam: 'Long range piercing projectile cannon.',
+        Charge: 'Long range piercing laser cannon.',
         Spark: '6-shot sidearm with fast reload and critical hits.',
     }
     //Display information
