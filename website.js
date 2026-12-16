@@ -1,9 +1,9 @@
 //Website variables
 let levelGlobal = -1        //Globals so Kaboom objects can be seen in entire src
 let currentDivId = "menu"
-let answerStreak = 0
-let highestAnswerStreak = 0
 let highestEnemiesDied = 0
+let highestCoinsCollected = 0
+
 
 //Game variables
 let coins = 0
@@ -161,6 +161,7 @@ function resetAnswerButtons(){
 function updateStats(){
     // Update tracked stats when div is opened
     document.getElementById('enemiesDiedStat').textContent = `${highestEnemiesDied}` || ''
+    document.getElementById('coinsCollectedStat').textContent = `${highestCoinsCollected}` || ''
 }
 
 function selectGadget(gearName, buttonId){

@@ -72,6 +72,7 @@ loadSprite("gigagantrum", "gigagantrum.png")
 loadSprite("ghostiny", "ghostiny.png")
 loadSprite("bag", "bag.png")
 loadSprite("moneyBag", "moneyBag.png")
+loadSprite("key", "key.png")
 loadSprite("dino", "dino.png")
 loadSprite("enemyBullet", "enemyBullet.png")
 
@@ -135,7 +136,7 @@ scene("startButton", () => {
     const hints = [
         `Press ${controlBindings.dash} to dash`,`Upgrades get stronger the more enemies killed.`,
         `Bosses appear every 3 rounds.`,`Press b for a surprise...`,
-        `A portal out of the KAWorld.`,
+        `A portal out of the KAWorld.`,`You can buy 2 upgrades in a round.`
     ]
     add([   //Random hint for player
         text(`${choose(hints)}`,{
@@ -488,15 +489,15 @@ scene(1, () => {
             }
             return false
         }
-        if (this.isFullAuto) {
+        if(this.isFullAuto){
             const now = Date.now()
             if (now - this.lastFireTime < this.fireRate) {
                 return false
             }
             this.lastFireTime = now
         }
-        
-        shake(0.004 * this.recoilForce)
+        if(this.isFullAuto){shake(0.004 * this.recoilForce*0.4)}
+        else{shake(0.004 * this.recoilForce)}
         const baseDir = toWorld(mousePos()).sub(player.pos).unit()
         const damage = this.beamDamage
 
@@ -739,12 +740,12 @@ scene(1, () => {
         }
     }
     
-    function spawnText(position, textContent, colour){
+    function spawnText(position, textContent, colour, sizeVal){
         const textObject = add([
             anchor("center"),
             text(textContent, { 
                 font: "jerseyo",
-                size: 37 
+                size: sizeVal || 37 
             }),
             pos(position.x+Math.random()*20, position.y+Math.random()*20),  //Rand so numbers do not overlap (shotgun)
             color(colour || textColor),
@@ -877,6 +878,7 @@ scene(1, () => {
         coins++
         coinsLabel.text = `Coins: ${coins}`
         document.getElementById("coinsCount").textContent = coins   //Update coins in HTML
+        if(coins > highestCoinsCollected){highestCoinsCollected = coins}
     })
 
     player.onCollide("treasure", (treasure) => {
@@ -887,6 +889,7 @@ scene(1, () => {
         document.getElementById("coinsCount").textContent = coins   //Update coins in HTML
         spawnParticles(player.pos, blasterSprite.angle, treasureFoundEffect)
         spawnText(player.pos, "Treasure Found!", rgb(255, 255, 0))
+        if(coins > highestCoinsCollected){highestCoinsCollected = coins}
     })
 
     player.onCollide("mushroom", (mushroom) => {
@@ -1363,7 +1366,7 @@ let lenva = {
 
 
     let bosses = [glady, pumpka, skuller, flowy, beantle, marroc, lenva]
-    //let bosses = [lenva]
+    //let bosses = [beantle]
     let boss = false
 
     function spawnEnemy(difficulty, boss){
@@ -1477,7 +1480,13 @@ let lenva = {
         let coinsDropped = Math.ceil(0.5*difficulty)
 
         //Special enemies
-        if(Math.random() < 0.25 && !allShooters || allChargers){
+        if(allKeys){
+            enemySprite = "key"
+            enemyType = "wanderer"
+            enemySpeed *= 3
+            coinsDropped *= 2
+        }
+        else if(Math.random() < 0.25 && !allShooters || allChargers){
             enemySprite = "bag"
             enemyType = "charger"
             enemySpeed *= 1.2
@@ -1548,9 +1557,9 @@ let lenva = {
         let originalUpgradeQuality = upgradeQuality
         upgradeQuality += 0.05
         upgradeQuality.toFixed(2)
-        //if(upgradeQuality >= 1.5 && originalUpgradeQuality < 1.5){spawnText(player.pos, ``)}
-        //else if(upgradeQuality >= 1.2 && originalUpgradeQuality < 1.2){spawnText(player.pos, ``)}
-        //else if(upgradeQuality > 1 && originalUpgradeQuality == 1){spawnText(player.pos, `One dead`)}
+        if(upgradeQuality >= 1.5 && originalUpgradeQuality < 1.5){spawnText(player.pos, `1.5x`, rgb(255, 255, 255), 60)}
+        else if(upgradeQuality >= 1.2 && originalUpgradeQuality < 1.2){spawnText(player.pos, `1.2x`)}
+        else if(upgradeQuality > 1 && originalUpgradeQuality == 1){spawnText(player.pos, `1.05x`, rgb(255, 255, 255), 60)}
 
     }
 
@@ -1711,6 +1720,7 @@ let lenva = {
     let doubleDifficulty = false
     let allChargers = false
     let allShooters = false
+    let allKeys = false
 
     //Maybe add this
     let allTrackers = false
@@ -1723,6 +1733,7 @@ let lenva = {
     function doubleDifficultyRound(){roundLabel.color = rgb(255, 0, 0); specialRoundLabel.text = `Double Difficulty!`; doubleDifficulty = true}
     function allChargersRound(){roundLabel.color = rgb(0, 255, 170); specialRoundLabel.text = `All Chargers!`; allChargers = true}
     function allShootersRound(){roundLabel.color = rgb(255, 0, 234); specialRoundLabel.text = `All Shooters!`; allShooters = true}
+    function allKeysRound(){roundLabel.color = rgb(255, 233, 40); specialRoundLabel.text = `All Keys!`; allKeys = true}
 
 
     
@@ -1735,6 +1746,8 @@ let lenva = {
         doubleDifficultyRound,
         allChargersRound,
         allShootersRound,
+        //Make below an easter egg
+        allKeysRound,
     ]
 
     function startRound(){
@@ -1773,8 +1786,8 @@ let lenva = {
             spawnMushroom(rand(minX + 100, maxX - 100), rand(minY + 100, maxY - 100), difficulty)
         }
         //Clock to track how long round will last
-        let roundTimer = (round*3+9)
-        if(boss !== false){roundTimer = Math.round(roundTimer *= 2.5)}
+        let roundTimer = (round*6+9)
+        if(boss !== false){roundTimer = Math.round(roundTimer *= 1.8)}
         const roundClock = add([timer()])
         roundClock.loop(1, () => {
             if(!isPaused){
@@ -2227,7 +2240,9 @@ onMouseRelease("left", () => {
         destroy(player)
         roundComplete = true
         isPaused = true
-        showDeathScreen({ score: enemiesDied*coins*diffLevel*round, round: Math.max(1, round - 1) })
+        wait(0.4, () => {
+            showDeathScreen({ score: enemiesDied*coins*diffLevel*round, round: Math.max(1, round - 1) })
+        })
         revealLore("playerLore")
     })
 })
