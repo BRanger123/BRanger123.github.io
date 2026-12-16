@@ -43,7 +43,6 @@ const colors = [
     "d4e09b","f6f4d2","cbdfbd","f19c79","f991cc"
 ]
 
-
 function blabber(){
     //Random word function for testing text
     const consonants = "bcdfghjklmnpqrstvwxyz"

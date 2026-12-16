@@ -96,6 +96,10 @@ loadSprite("treasure", "treasure.png")
 
 
 scene("startButton", () => {
+    if(pixelate){
+        usePostEffect("pixelate", { "u_resolution": vec2(width(), height()), "u_size": 3 })
+    }
+    else{usePostEffect("", { })}
     setCursor("default")
     let textColor = rgb(0, 0, 0)
     setBackground(rgb(red, green, blue))
@@ -127,8 +131,14 @@ scene("startButton", () => {
         setCursor("default")
     })
     btn.onClick(() => go(levelGlobal))
-    add([
-        text(`Press ${controlBindings.dash} to dash`,{  //Hint controls
+
+    const hints = [
+        `Press ${controlBindings.dash} to dash`,`Upgrades get stronger the more enemies killed.`,
+        `Bosses appear every 3 rounds.`,`Press b for a surprise...`,
+        `A portal out of the KAWorld.`,
+    ]
+    add([   //Random hint for player
+        text(`${choose(hints)}`,{
             font: "jersey",
             size: 40
         }),
@@ -149,10 +159,10 @@ scene(1, () => {
     setBackground(rgb(0, 0, 0))
     setGravity(0)
 
-if(pixelate){
-    usePostEffect("pixelate", { "u_resolution": vec2(width(), height()), "u_size": 3 })
-}
-else{usePostEffect("", { })}
+    if(pixelate){
+        usePostEffect("pixelate", { "u_resolution": vec2(width(), height()), "u_size": 3 })
+    }
+    else{usePostEffect("", { })}
 
     //Define map size
     const minX = 0
@@ -1529,6 +1539,7 @@ let lenva = {
             enemiesDied++
             upgradeQualityBoost()
             if(enemiesDied > highestEnemiesDied){highestEnemiesDied = enemiesDied}  //Update stats if new highscore
+            if(enemiesDied == 100){revealLore("enemiesLore")}
         })
         return enemy
     }
