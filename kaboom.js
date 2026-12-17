@@ -1563,7 +1563,10 @@ let lenva = {
         let originalUpgradeQuality = upgradeQuality
         upgradeQuality += 0.05
         upgradeQuality.toFixed(2)
-        if(upgradeQuality >= 1.5 && originalUpgradeQuality < 1.5){spawnText(player.pos, `1.5x`, rgb(255, 255, 255), 60)}
+        if(upgradeQuality >= 3 && originalUpgradeQuality < 3){spawnText(player.pos, `3x`, rgb(0, 255, 225), 60)}
+        else if(upgradeQuality >= 2 && originalUpgradeQuality < 2){spawnText(player.pos, `2x`, rgb(255, 255, 0), 60)}
+        else if(upgradeQuality >= 1.5 && originalUpgradeQuality < 1.5){spawnText(player.pos, `1.5x`, rgb(255, 0, 204), 60)}
+        else if(upgradeQuality >= 1.35 && originalUpgradeQuality < 1.35){spawnText(player.pos, `1.35x`, rgb(255, 255, 255), 60)}
         else if(upgradeQuality >= 1.2 && originalUpgradeQuality < 1.2){spawnText(player.pos, `1.2x`)}
         else if(upgradeQuality > 1 && originalUpgradeQuality == 1){spawnText(player.pos, `1.05x`, rgb(255, 255, 255), 60)}
 
@@ -1676,9 +1679,8 @@ let lenva = {
                 if(nextUpgrade==4){gadgetGlobal.penetration += Math.floor(1*upgradeQuality)}
                 if(nextUpgrade==5){gadgetGlobal.lifeSteal += 1 * upgradeQuality}
                 if(nextUpgrade==6){gadgetGlobal.critChance += 0.07*upgradeQuality}
-                if(nextUpgrade==7){player.dodge += 10*upgradeQuality}
+                if(nextUpgrade==7){player.dodge += Math.floor(10*upgradeQuality)}
                 if(nextUpgrade==8){player.maxHP += Math.round(player.maxHP*0.25*upgradeQuality)}
-                spawnText(player.pos, `${player.maxHP}`)
                 if(nextUpgrade==9){player.regenValue += Math.floor(5*upgradeQuality)}
                 if(nextUpgrade==10){player.armor += Math.floor(10*upgradeQuality)}
                 if(nextUpgrade==11){player.passiveCoin += Math.floor(5*upgradeQuality)}
@@ -1973,30 +1975,37 @@ let lenva = {
         mouseDown = false
     })
 
-    /*
+    
     function teleport(xy){player.pos = xy}
     function healAbility(){healPlayer(99999999999999999)}
     function explode(xy){
         for (const enemy of get("enemy")){
             if(enemy.pos.dist(xy) < 100 && enemy.exists()){enemy.hurt(9999999); spawnText(enemy.pos, "Bang!")}
         }
-    }*/
+    }
+    function laser(xy){
+        
+    }
 
-    /*onMousePress("right", () => {
+
         const aimMarker = add([
             pos(toWorld(mousePos())),
             circle(20),
             color(250,250,250),
-            opacity(0.5)
+            opacity(0)
         ])
+    onMousePress("right", () => {
+        aimMarker.opacity = 1
+        crosshairSprite.opacity = 0
         aimMarker.onUpdate(() => {
             aimMarker.pos = toWorld(mousePos())
         })
         onMouseRelease("right", () => {
-            //explode(toWorld(mousePos()))
-            destroy(aimMarker)
+            teleport(toWorld(mousePos()))
+            aimMarker.opacity = 0
+            crosshairSprite.opacity = 1
         })
-    })*/
+    })
 
     onUpdate(() => {
         if(mouseDown && gadgetGlobal.isFullAuto && !isPaused){    //Use full auto every frame if true
@@ -2243,13 +2252,23 @@ onMouseRelease("left", () => {
     }
 
     player.on("death", () => {
-        destroy(player)
         roundComplete = true
         isPaused = true
-        wait(0.4, () => {
+        player.unuse("area")
+        player.unuse("body")
+        //destroy(roundLabel)
+        destroy(blasterSprite)
+        tween(
+            player.scale,
+            vec2(0, 0),
+            1.5,
+            (val) => (player.scale = val),
+            easings.easeInBack
+        ).onEnd(() => {
+            destroy(player)
             showDeathScreen({ score: enemiesDied*coins*diffLevel*round, round: Math.max(1, round - 1) })
+            revealLore("playerLore")
         })
-        revealLore("playerLore")
     })
 })
 
