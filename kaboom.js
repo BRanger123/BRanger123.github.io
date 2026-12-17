@@ -1962,7 +1962,7 @@ let lenva = {
     })
 
     onMouseDown("left", () => {
-        if(isPaused || (!gadgetGlobal.isFullAuto && !gadgetGlobal.isChargeWeapon)){
+        if(isPaused || (!gadgetGlobal.isFullAuto && !gadgetGlobal.isChargeWeapon && !gadgetGlobal.isReloading)){
             return
         }
         mouseDown = true
