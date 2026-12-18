@@ -2001,7 +2001,7 @@ let lenva = {
             aimMarker.pos = toWorld(mousePos())
         })
         onMouseRelease("right", () => {
-            teleport(toWorld(mousePos()))
+
             aimMarker.opacity = 0
             crosshairSprite.opacity = 1
         })
@@ -2252,23 +2252,11 @@ onMouseRelease("left", () => {
     }
 
     player.on("death", () => {
+        destroy(player)
         roundComplete = true
         isPaused = true
-        player.unuse("area")
-        player.unuse("body")
-        //destroy(roundLabel)
-        destroy(blasterSprite)
-        tween(
-            player.scale,
-            vec2(0, 0),
-            1.5,
-            (val) => (player.scale = val),
-            easings.easeInBack
-        ).onEnd(() => {
-            destroy(player)
-            showDeathScreen({ score: enemiesDied*coins*diffLevel*round, round: Math.max(1, round - 1) })
-            revealLore("playerLore")
-        })
+        showDeathScreen({ score: enemiesDied*coins*diffLevel*round, round: Math.max(1, round - 1) })
+        revealLore("playerLore")
     })
 })
 
